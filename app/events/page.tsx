@@ -3,10 +3,17 @@ import { ParallaxContent } from "@/components/layout/parallax-content"
 import { EventsList } from "./_components/events-list"
 import { getPublishedEvents } from "@/lib/actions/events"
 import { SITE } from "@/lib/site"
+import { Metadata } from "next"
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Events",
   description: `Upcoming events, conferences, and gatherings at ${SITE.name}.`,
+  alternates: {
+    canonical: "/events",
+  },
+  openGraph: {
+    url: "/events",
+  },
 }
 
 export default async function EventsPage() {

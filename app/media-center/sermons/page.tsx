@@ -7,6 +7,12 @@ import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {
     title: `Sermons – ${SITE.name}`,
+    alternates: {
+        canonical: "/media-center/sermons",
+    },
+    openGraph: {
+        url: "/media-center/sermons",
+    },
 }
 
 export default async function SermonsPage() {

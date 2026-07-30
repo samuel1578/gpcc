@@ -8,6 +8,12 @@ import { SITE } from "@/lib/site"
 export const metadata: Metadata = {
   title: "Contact Us",
   description: `Reach out to ${SITE.name} (${SITE.shortName}). We'd love to hear from you.`,
+  alternates: {
+    canonical: "/contact",
+  },
+  openGraph: {
+    url: "/contact",
+  },
 }
 
 export default function ContactPage() {

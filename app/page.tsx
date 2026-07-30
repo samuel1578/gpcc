@@ -11,6 +11,17 @@ import { ConnectSection } from "@/components/home/connect-section"
 import { ParallaxContent } from "@/components/layout/parallax-content"
 import { getFeaturedTestimonials } from "@/lib/actions/testimonies"
 import { getHomepageFeaturedEvents } from "@/lib/actions/events"
+import { Metadata } from "next"
+import { HomeStructuredData } from "@/components/seo/home-structured-data"
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    url: "/",
+  },
+}
 
 export default async function HomePage() {
   const featuredTestimonials = await getFeaturedTestimonials()
@@ -18,6 +29,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <HomeStructuredData />
       <HeroSection />
       <ParallaxContent>
         <ThemeSection />

@@ -6,11 +6,18 @@ import { Reveal } from "@/components/motion/reveal"
 import { EditableSection } from "@/components/design-mode/editable"
 import { AboutCardGrid } from "./_components/about-card-grid"
 import { SITE } from "@/lib/site"
+import { Metadata } from "next"
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "About",
   description:
     `About ${SITE.name} — our story, leadership, and the journey we walk together.`,
+  alternates: {
+    canonical: "/about",
+  },
+  openGraph: {
+    url: "/about",
+  },
 }
 
 export default function AboutPage() {

@@ -6,6 +6,12 @@ import { BeliefsList } from "./_components/beliefs-list"
 export const metadata: Metadata = {
   title: "What We Believe",
   description: "The core doctrinal convictions that shape our worship, teaching, and life as a church.",
+  alternates: {
+    canonical: "/about/beliefs",
+  },
+  openGraph: {
+    url: "/about/beliefs",
+  },
 }
 
 export default function BeliefsPage() {

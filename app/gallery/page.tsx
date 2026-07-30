@@ -8,6 +8,12 @@ import { SITE } from "@/lib/site"
 export const metadata: Metadata = {
   title: "Gallery",
   description: `Moments from worship, fellowship, and outreach at ${SITE.name} (${SITE.shortName}).`,
+  alternates: {
+    canonical: "/gallery",
+  },
+  openGraph: {
+    url: "/gallery",
+  },
 }
 
 const stats = [

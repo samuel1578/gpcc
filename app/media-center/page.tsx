@@ -8,6 +8,12 @@ import { SITE } from "@/lib/site"
 export const metadata: Metadata = {
   title: `Media Center – ${SITE.name}`,
   description: "Explore our sermons, events, and multimedia resources to stay connected with God's word and experience the transformative power of faith.",
+  alternates: {
+    canonical: "/media-center",
+  },
+  openGraph: {
+    url: "/media-center",
+  },
 }
 
 const stats = [

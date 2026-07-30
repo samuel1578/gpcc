@@ -7,6 +7,12 @@ import { ParallaxContent } from "@/components/layout/parallax-content"
 export const metadata: Metadata = {
   title: "The Leadership",
   description: "Meet the spiritual leaders, pastors, elders, and ministry voices guiding the vision and growth of our church family.",
+  alternates: {
+    canonical: "/about/leadership",
+  },
+  openGraph: {
+    url: "/about/leadership",
+  },
 }
 
 export default function LeadershipPage() {

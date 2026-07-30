@@ -51,13 +51,9 @@ export const metadata: Metadata = {
     "Apostle Henry Ampomah-Boateng",
     "Pentecostal church Ghana",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "en_GH",
-    url: "/",
     siteName: `${SITE.name} (${SITE.shortName})`,
     title: `${SITE.name} | ${SITE.shortName}`,
     description: `${SITE.name} (${SITE.shortName}) — a Bible-Believing, Life-Giving, Charismatic, Pentecostal church. Join our family in worship, community, and growth.`,

@@ -9,7 +9,6 @@ import { RevealStagger } from "@/components/motion/reveal"
 const sections = [
   { title: "Who We Are", href: "/about/who-we-are", desc: "Our identity, beliefs, and the heart behind everything we do." },
   { title: "The Leadership", href: "/about/leadership", desc: "Meet the pastoral board guiding the GPCC family." },
-  { title: "Eldership & Deacons", href: "/about/eldership-deacons", desc: "The servant-leaders who care for our community." },
   { title: "Community Journey", href: "/about/community-journey", desc: "How we walk with our neighbours, year after year." },
   { title: "Testimonies", href: "/about/testimonies", desc: "Stories of faith, restoration, and divine encounter." },
   { title: "Apostle's Profile", href: "/about/profile-president", desc: "The full profile of Apostle Henry Ampomah-Boateng." },

@@ -4,10 +4,17 @@ import { getPublishedTestimonials } from "@/lib/actions/testimonies"
 import { TestimoniesList } from "./_components/testimonies-list"
 import { BookShowcase } from "./_components/book-showcase"
 import { SITE } from "@/lib/site"
+import { Metadata } from "next"
 
-export const metadata = {
+export const metadata: Metadata = {
     title: "Testimonies",
     description: `Stories of faith, restoration, and divine encounter at ${SITE.name}.`,
+    alternates: {
+        canonical: "/about/testimonies",
+    },
+    openGraph: {
+        url: "/about/testimonies",
+    },
 }
 
 export default async function TestimoniesPage() {

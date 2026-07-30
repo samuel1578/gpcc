@@ -20,12 +20,21 @@ export async function generateMetadata({ params }: EventDetailPageProps) {
     if (!event) {
         return {
             title: "Event Not Found | GPCC",
+            robots: {
+                index: false,
+            },
         }
     }
 
     return {
         title: `${event.title} | GPCC`,
         description: event.short_description,
+        alternates: {
+            canonical: `/events/${slug}`,
+        },
+        openGraph: {
+            url: `/events/${slug}`,
+        },
     }
 }
 

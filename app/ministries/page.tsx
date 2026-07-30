@@ -3,10 +3,17 @@ import { ParallaxContent } from "@/components/layout/parallax-content"
 import { MinistriesGridFull } from "./_components/ministries-grid-full"
 import { ServiceMinistriesGrid } from "./_components/service-ministries-grid"
 import { SITE } from "@/lib/site"
+import { Metadata } from "next"
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Ministries",
   description: `Explore the ministries of ${SITE.name} — Men, Women, Youth, Children and beyond.`,
+  alternates: {
+    canonical: "/ministries",
+  },
+  openGraph: {
+    url: "/ministries",
+  },
 }
 
 export default function MinistriesPage() {

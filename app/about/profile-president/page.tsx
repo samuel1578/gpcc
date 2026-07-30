@@ -6,6 +6,12 @@ export const metadata: Metadata = {
     title: `Apostle Henry Ampomah-Boateng | ${SITE.shortName}`,
     description:
         `Profile of Apostle Henry Ampomah-Boateng, Founder & Chairman of ${SITE.name} (${SITE.shortName}).`,
+    alternates: {
+        canonical: "/about/profile-president",
+    },
+    openGraph: {
+        url: "/about/profile-president",
+    },
 }
 
 export default function ProfilePresidentPage() {

@@ -7,6 +7,12 @@ import { SITE } from "@/lib/site"
 export const metadata: Metadata = {
   title: "Our History",
   description: `The story of God's faithfulness through ${SITE.name} (${SITE.shortName}).`,
+  alternates: {
+    canonical: "/about/history",
+  },
+  openGraph: {
+    url: "/about/history",
+  },
 }
 
 export default function HistoryPage() {
