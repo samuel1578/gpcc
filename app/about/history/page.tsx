@@ -2,10 +2,11 @@ import type { Metadata } from "next"
 import { PageTransition } from "@/components/motion/page-transition"
 import { PageHero } from "@/components/layout/page-hero"
 import { HistoryTimeline } from "./_components/history-timeline"
+import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {
   title: "Our History",
-  description: "The story of God&apos;s faithfulness through Christ Apostolic Church Igbalubi.",
+  description: `The story of God's faithfulness through ${SITE.name} (${SITE.shortName}).`,
 }
 
 export default function HistoryPage() {

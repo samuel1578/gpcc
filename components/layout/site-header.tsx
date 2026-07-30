@@ -107,7 +107,7 @@ export function SiteHeader() {
               )}
               style={{ letterSpacing: "-0.02em" }}
             >
-              GPCC
+              {SITE.shortName}
             </span>
             <span
               className={cn(

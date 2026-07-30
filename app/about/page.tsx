@@ -5,11 +5,12 @@ import { ParallaxContent } from "@/components/layout/parallax-content"
 import { Reveal } from "@/components/motion/reveal"
 import { EditableSection } from "@/components/design-mode/editable"
 import { AboutCardGrid } from "./_components/about-card-grid"
+import { SITE } from "@/lib/site"
 
 export const metadata = {
   title: "About",
   description:
-    "About Global Peace Christian Centre — our story, leadership, and the journey we walk together.",
+    `About ${SITE.name} — our story, leadership, and the journey we walk together.`,
 }
 
 export default function AboutPage() {
@@ -19,7 +20,7 @@ export default function AboutPage() {
         pageKey="about"
         eyebrow="About"
         title="A people, a place, a purpose."
-        description="Global Peace Christian Centre is more than a church — it’s a family rooted in Accra-North, growing in grace and reaching beyond ourselves."
+        description={`${SITE.name} is more than a church — it’s a family rooted in Accra-North, growing in grace and reaching beyond ourselves.`}
       />      <ParallaxContent>      <EditableSection
         id="about.cards"
         label="About Sub-pages"

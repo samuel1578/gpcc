@@ -3,10 +3,11 @@ import { ParallaxContent } from "@/components/layout/parallax-content"
 import { getPublishedTestimonials } from "@/lib/actions/testimonies"
 import { TestimoniesList } from "./_components/testimonies-list"
 import { BookShowcase } from "./_components/book-showcase"
+import { SITE } from "@/lib/site"
 
 export const metadata = {
     title: "Testimonies",
-    description: "Stories of faith, restoration, and divine encounter at Global Peace Christian Centre.",
+    description: `Stories of faith, restoration, and divine encounter at ${SITE.name}.`,
 }
 
 export default async function TestimoniesPage() {

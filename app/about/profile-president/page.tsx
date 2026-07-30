@@ -1,10 +1,11 @@
 import type { Metadata } from "next"
 import { ProfilePresidentClient } from "./_components/profile-president-client"
+import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {
-    title: "Apostle Henry Ampomah-Boateng | GPCC",
+    title: `Apostle Henry Ampomah-Boateng | ${SITE.shortName}`,
     description:
-        "Profile of Apostle Henry Ampomah-Boateng, Founder & Chairman of Global Peace Christian Centre (GPCC).",
+        `Profile of Apostle Henry Ampomah-Boateng, Founder & Chairman of ${SITE.name} (${SITE.shortName}).`,
 }
 
 export default function ProfilePresidentPage() {

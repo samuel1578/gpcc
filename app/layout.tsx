@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/layout/site-footer"
 import { PageTransition } from "@/components/motion/page-transition"
 import { DesignModeProvider } from "@/components/design-mode/design-mode-provider"
 import { Toaster } from "@/components/ui/sonner"
+import { SITE } from "@/lib/site"
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -36,20 +37,45 @@ const quantico = Quantico({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
   title: {
-    default: "Global Peace Christian Centre",
-    template: "%s · Global Peace Christian Centre",
+    default: SITE.name,
+    template: `%s · ${SITE.name}`,
   },
   description:
-    "Global Peace Christian Centre (GPCC) — a Bible-Believing, Life-Giving, Charismatic, Pentecostal church. Join our family in worship, community, and growth.",
+    `${SITE.name} (${SITE.shortName}) — a Bible-Believing, Life-Giving, Charismatic, Pentecostal church. Join our family in worship, community, and growth.`,
   keywords: [
-    "GPCC",
-    "Global Peace Christian Centre",
+    SITE.shortName,
+    SITE.name,
     "church Accra",
     "Apostle Henry Ampomah-Boateng",
     "Pentecostal church Ghana",
   ],
-  generator: "v0.app",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_GH",
+    url: "/",
+    siteName: `${SITE.name} (${SITE.shortName})`,
+    title: `${SITE.name} | ${SITE.shortName}`,
+    description: `${SITE.name} (${SITE.shortName}) — a Bible-Believing, Life-Giving, Charismatic, Pentecostal church. Join our family in worship, community, and growth.`,
+    images: [
+      {
+        url: "/images/hero/hero22.webp",
+        width: 1920,
+        height: 1280,
+        alt: `${SITE.name} (${SITE.shortName})`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} | ${SITE.shortName}`,
+    description: `${SITE.name} (${SITE.shortName}) — a Bible-Believing, Life-Giving, Charismatic, Pentecostal church. Join our family in worship, community, and growth.`,
+    images: ["/images/hero/hero22.webp"],
+  },
   icons: {
     icon: "/images/hero/logo.png",
     apple: "/images/hero/logo.png",

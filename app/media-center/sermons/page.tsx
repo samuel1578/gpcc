@@ -3,9 +3,10 @@ import { PageTransition } from "@/components/motion/page-transition"
 import { PageHero } from "@/components/layout/page-hero"
 import { SermonsSwiper } from "@/components/sermons/sermons-swiper"
 import { getSermons } from "@/lib/actions/sermons"
+import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {
-    title: "Sermons – Global Peace Christian Centre",
+    title: `Sermons – ${SITE.name}`,
 }
 
 export default async function SermonsPage() {

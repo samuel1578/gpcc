@@ -3,10 +3,11 @@ import Image from "next/image"
 import { PageTransition } from "@/components/motion/page-transition"
 import { ParallaxContent } from "@/components/layout/parallax-content"
 import { ContactBlock } from "./_components/contact-block"
+import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: "Reach out to Christ Apostolic Church Igbalubi. We'd love to hear from you.",
+  description: `Reach out to ${SITE.name} (${SITE.shortName}). We'd love to hear from you.`,
 }
 
 export default function ContactPage() {
@@ -15,7 +16,7 @@ export default function ContactPage() {
       <section className="relative flex min-h-[520px] w-full items-center justify-center overflow-hidden">
         <Image
           src="/images/hero/hero22.webp"
-          alt="Christ Apostolic Church Igbalubi"
+          alt={SITE.name}
           fill
           priority
           className="object-cover"

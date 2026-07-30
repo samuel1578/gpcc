@@ -3,10 +3,11 @@ import { PageTransition } from "@/components/motion/page-transition"
 import { PageHero } from "./_components/page-hero"
 import { ParallaxContent } from "@/components/layout/parallax-content"
 import { GalleryGrid } from "./_components/gallery-grid"
+import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {
   title: "Gallery",
-  description: "Moments from worship, fellowship, and outreach at Christ Apostolic Church Igbalubi.",
+  description: `Moments from worship, fellowship, and outreach at ${SITE.name} (${SITE.shortName}).`,
 }
 
 const stats = [

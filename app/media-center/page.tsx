@@ -3,9 +3,10 @@ import { PageTransition } from "@/components/motion/page-transition"
 import { PageHero } from "./_components/page-hero"
 import { ParallaxContent } from "@/components/layout/parallax-content"
 import { MediaDirectory } from "./_components/media-directory"
+import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {
-  title: "Media Center – Global Peace Christian Centre",
+  title: `Media Center – ${SITE.name}`,
   description: "Explore our sermons, events, and multimedia resources to stay connected with God's word and experience the transformative power of faith.",
 }
 

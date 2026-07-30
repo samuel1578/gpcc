@@ -1,6 +1,7 @@
 export const SITE = {
   name: "Global Peace Christian Centre",
   shortName: "GPCC",
+  url: "https://gpcconline.org",
   tagline: "· Bible-Believing · Life-Giving · Charismatic · Pentecostal",
   description:
     "A peaceful sanctuary in Accra-North where every visitor is welcomed into worship, community, and purpose.",
@@ -138,7 +139,7 @@ export const PASTOR = {
   role: "Founder & Chairman · GPCC",
   portrait: "/images/pastors/founder.jpg",
   shortMessage:
-    "It is a joy to introduce you to the Global Peace Christian Centre(GPCC)! Our passion is to provide a place where you can have a life changing experience with Jesus Christ our Lord, Master and Saviour and offer you the opportunity to grow spiritually",
+    "It is a joy to introduce you to the Global Peace Christian Centre (GPCC)! Our passion is to provide a place where you can have a life changing experience with Jesus Christ our Lord, Master and Saviour and offer you the opportunity to grow spiritually",
   fullMessage: [
     { type: "paragraph", content: "Dear Beloved," },
     {
