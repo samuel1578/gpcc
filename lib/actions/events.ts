@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createSitemapClient } from "@/lib/supabase/sitemap"
 import type { Event } from "@/lib/types/database"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import { revalidatePath } from "next/cache"
@@ -28,8 +29,13 @@ export async function getAllEvents() {
     return data as Event[]
 }
 
-export async function getPublishedEvents() {
-    const supabase = await createClient()
+/**
+ * Fetch only published events.
+ * 
+ * @param sitemap If true, uses a sitemap-safe client that doesn't use cookies.
+ */
+export async function getPublishedEvents(sitemap = false) {
+    const supabase = sitemap ? createSitemapClient() : await createClient()
 
     const { data, error } = await supabase
         .from("events")

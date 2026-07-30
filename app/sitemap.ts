@@ -98,16 +98,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 2. Dynamic Event Routes
     let eventRoutes: MetadataRoute.Sitemap = []
     try {
-        const events = await getPublishedEvents()
+        // Use sitemap-safe client to avoid cookie/header issues
+        const events = await getPublishedEvents(true)
 
-        eventRoutes = events
-            .filter(event => event.slug && event.slug.trim() !== "")
-            .map((event) => ({
-                url: `${baseUrl}/events/${event.slug}`,
-                lastModified: event.updated_at ? new Date(event.updated_at) : new Date(event.created_at),
-                changeFrequency: "weekly",
-                priority: 0.6,
-            }))
+        if (Array.isArray(events)) {
+            eventRoutes = events
+                .filter(event => {
+                    // Defensive validation: Published status, non-empty slug
+                    return event &&
+                        event.status === "published" &&
+                        typeof event.slug === "string" &&
+                        event.slug.trim() !== ""
+                })
+                .map((event) => {
+                    // Safe date parsing
+                    let lastModified: Date | undefined = undefined
+                    const dateStr = event.updated_at || event.created_at
+
+                    if (dateStr) {
+                        const parsedDate = new Date(dateStr)
+                        if (!isNaN(parsedDate.getTime())) {
+                            lastModified = parsedDate
+                        }
+                    }
+
+                    return {
+                        url: `${baseUrl}/events/${event.slug}`,
+                        ...(lastModified ? { lastModified } : {}),
+                        changeFrequency: "weekly",
+                        priority: 0.6,
+                    }
+                })
+        }
     } catch (error) {
         // Fail gracefully: log the error and return static routes only
         console.error("Sitemap Generation Error (Events):", error)
