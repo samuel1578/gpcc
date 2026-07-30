@@ -1,7 +1,7 @@
 export const SITE = {
   name: "Global Peace Christian Centre",
   shortName: "GPCC",
-  url: "https://gpcconline.org",
+  url: "https://www.gpcconline.org",
   tagline: "· Bible-Believing · Life-Giving · Charismatic · Pentecostal",
   description:
     "A peaceful sanctuary in Accra-North where every visitor is welcomed into worship, community, and purpose.",
