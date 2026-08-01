@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <PageTransition>
-      <section className="relative flex min-h-[520px] w-full items-center justify-center overflow-hidden">
+      <section className="relative flex min-h-[520px] w-full items-center justify-center overflow-hidden mt-[72px] lg:mt-[80px] xl:mt-[92px] 2xl:mt-[100px] min-[2200px]:mt-[108px]">
         <Image
           src="/images/hero/hero22.webp"
           alt={SITE.name}

@@ -85,7 +85,7 @@ export function SiteHeader() {
           overHero ? "bg-transparent" : "glass-panel-dark-strong",
         )}
       >
-        <div className="flex h-[72px] lg:h-[80px] xl:h-[96px] w-full items-center justify-between px-4 sm:px-6 lg:px-10 2xl:px-16">
+        <div className="mx-auto flex h-[72px] w-full max-w-[2200px] items-center justify-between px-4 sm:px-6 lg:h-[80px] lg:px-10 xl:h-[92px] xl:px-12 2xl:h-[100px] 2xl:px-14 min-[2200px]:h-[108px] min-[2200px]:px-16">
           {/* Brand */}
           <Link
             href="/"
@@ -97,7 +97,7 @@ export function SiteHeader() {
               alt={`${SITE.name} Logo`}
               width={96}
               height={96}
-              className="h-[clamp(52px,4.5vw,60px)] object-contain 2xl:h-[clamp(44px,6vw,96px)]"
+              className="h-[52px] w-auto object-contain lg:h-[56px] xl:h-[64px] 2xl:h-[72px] min-[2200px]:h-[80px]"
               style={{ width: "auto" }}
             />
             <span
@@ -111,7 +111,7 @@ export function SiteHeader() {
             </span>
             <span
               className={cn(
-                "hidden min-[360px]:inline-block truncate sm:max-w-none text-[clamp(0.9rem,3.8vw,1.2rem)] lg:text-lg xl:text-2xl 2xl:text-3xl font-display font-semibold",
+                "hidden min-[360px]:inline-block min-w-0 truncate text-[clamp(0.9rem,3.8vw,1.2rem)] lg:text-lg xl:text-[1.35rem] 2xl:text-[1.6rem] min-[2200px]:text-[1.75rem] font-display font-semibold",
                 overHero ? "text-slate-900" : "text-white",
               )}
               style={{ letterSpacing: "-0.02em" }}
@@ -121,7 +121,7 @@ export function SiteHeader() {
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden items-center gap-1 xl:flex 2xl:gap-3" aria-label="Primary">
+          <nav className="hidden shrink-0 items-center xl:flex xl:gap-0.5 2xl:gap-1 min-[2200px]:gap-2" aria-label="Primary">
             {NAV.map((item) => {
               if (item.children) {
                 return (
@@ -132,7 +132,7 @@ export function SiteHeader() {
                       aria-haspopup="true"
                       aria-expanded={aboutOpen}
                       className={cn(
-                        "inline-flex items-center gap-1 px-3 py-2 text-[12px] lg:text-[13px] xl:text-[13px] 2xl:text-[clamp(15px,1.4vw,22px)] xl:px-2 2xl:px-[clamp(0.75rem,1.2vw,2rem)] font-medium uppercase tracking-[0.12em] xl:tracking-[0.1em] 2xl:tracking-[0.16em] transition-colors",
+                        "relative inline-flex items-center px-2 py-2 xl:px-2.5 2xl:px-3 min-[2200px]:px-3.5 text-[13px] 2xl:text-[15px] min-[2200px]:text-[17px] font-medium uppercase tracking-[0.1em] min-[2200px]:tracking-[0.11em] whitespace-nowrap transition-colors",
                         isActive("/about")
                           ? "text-red-600"
                           : overHero ? "text-slate-800 hover:text-slate-900" : "text-white/85 hover:text-white",
@@ -148,7 +148,7 @@ export function SiteHeader() {
                       {isActive("/about") && (
                         <motion.span
                           layoutId="nav-underline"
-                          className="absolute -bottom-0.5 left-3 right-3 h-[2px] bg-red-600"
+                          className="absolute -bottom-0.5 left-2.5 right-2.5 h-[2px] bg-red-600"
                         />
                       )}
                     </button>
@@ -189,7 +189,7 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative px-3 py-2 text-[12px] lg:text-[13px] xl:text-[13px] 2xl:text-[clamp(15px,1.4vw,22px)] xl:px-2 2xl:px-[clamp(0.75rem,1.2vw,2rem)] font-medium uppercase tracking-[0.12em] xl:tracking-[0.1em] 2xl:tracking-[0.16em] transition-colors",
+                    "relative inline-flex items-center px-2 py-2 xl:px-2.5 2xl:px-3 min-[2200px]:px-3.5 text-[13px] 2xl:text-[15px] min-[2200px]:text-[17px] font-medium uppercase tracking-[0.1em] min-[2200px]:tracking-[0.11em] whitespace-nowrap transition-colors",
                     isActive(item.href)
                       ? "text-red-600"
                       : overHero ? "text-slate-800 hover:text-slate-900" : "text-white/85 hover:text-white",
@@ -199,7 +199,7 @@ export function SiteHeader() {
                   {isActive(item.href) && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute -bottom-0.5 left-3 right-3 h-[2px] bg-red-600"
+                      className="absolute -bottom-0.5 left-2.5 right-2.5 h-[2px] bg-red-600"
                     />
                   )}
                 </Link>

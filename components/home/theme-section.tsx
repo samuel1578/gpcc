@@ -29,14 +29,18 @@ export function ThemeSection() {
             label="Theme Scripture"
             pageKey="home"
             as="h2"
-            className="mx-auto mt-3 max-w-3xl font-display font-semibold text-ink-on-dark text-balance"
+            className="mx-auto mt-3 w-full max-w-[1100px] 2xl:max-w-[1500px] min-[2200px]:max-w-[1900px] font-display font-semibold text-ink-on-dark"
           >
-            <span
-              className="block leading-[1.15] lg:leading-[1.15]"
-              style={{ fontSize: "clamp(2rem, 3.6vw + 0.6rem, 3.5rem)" }}
+            <div
+              className="text-[clamp(1.05rem,5vw,1.35rem)] leading-[1.2] sm:text-[1.55rem] md:text-[2rem] lg:text-[2.75rem] xl:text-[3.25rem] 2xl:text-[3.75rem] min-[2200px]:text-[4.5rem] max-[359px]:text-[0.98rem]"
             >
-              “{THEME_2026.scripture}”
-            </span>
+              <span className="block whitespace-nowrap">
+                “Hear the Word, Understand It, Bear Fruit a
+              </span>
+              <span className="block whitespace-nowrap">
+                Hundredfold, Sixtyfold and a Thirtyfold”
+              </span>
+            </div>
           </EditableText>
 
           <p className="mt-3 font-display italic text-[var(--accent-gold-light)]" style={{ fontSize: "clamp(1rem,1.5vw,1.5rem)" }}>

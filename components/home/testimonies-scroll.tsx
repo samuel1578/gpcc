@@ -126,12 +126,12 @@ export function TestimoniesScroll({ testimonies }: TestimoniesScrollProps) {
                                                             <Quote className="h-24 w-24 fill-current" />
                                                         </div>
 
-                                                        <div className="relative z-10 space-y-6">
+                                                        <div className="relative z-10 space-y-4 2xl:space-y-5">
                                                             <p className="text-xs uppercase tracking-[0.2em] text-red-600 font-semibold">
                                                                 {t.is_confidential ? "Confidential Story" : (t.person_name || "Anonymous")}
                                                             </p>
 
-                                                            <h3 className="font-display font-bold leading-[1.1] text-ink text-3xl lg:text-4xl xl:text-5xl tracking-tight">
+                                                            <h3 className="font-display font-bold leading-[1.08] text-ink text-3xl lg:text-4xl xl:text-[clamp(2.5rem,3vw,3rem)] tracking-tight">
                                                                 "{t.quote || t.title}"
                                                             </h3>
 
@@ -145,7 +145,7 @@ export function TestimoniesScroll({ testimonies }: TestimoniesScrollProps) {
                                                                 {t.excerpt}
                                                             </p>
 
-                                                            <div className="pt-4">
+                                                            <div className="pt-2">
                                                                 <Link
                                                                     href={`/about/testimonies?slug=${t.slug}`}
                                                                     className="inline-flex flex-center gap-2 px-6 py-3 rounded-full bg-red-600 text-white font-medium shadow-lg shadow-red-600/10 hover:bg-red-700 hover:shadow-red-600/20 transition-all duration-300 group w-fit"

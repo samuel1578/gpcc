@@ -37,9 +37,9 @@ export function MinistriesScroll() {
             <div className="relative xl:h-[100dvh] w-full overflow-hidden flex flex-col xl:flex-row items-center z-10">
 
                 {/* 1. DESKTOP LAYOUT (xl+) */}
-                <div className="hidden xl:flex h-full w-full flex-col items-center justify-center px-8 xl:px-12 gap-8">
+                <div className="hidden xl:flex h-full w-full flex-col items-center justify-center px-8 xl:px-10 2xl:px-12 min-[2200px]:px-16 gap-8">
                     {/* Heading Card */}
-                    <div className="w-full max-w-[1600px] rounded-2xl glass-panel px-6 py-4 text-center shrink-0">
+                    <div className="w-full max-w-[calc(100vw-5rem)] 2xl:max-w-[calc(100vw-6rem)] min-[2200px]:max-w-[calc(100vw-8rem)] rounded-2xl glass-panel px-6 py-4 text-center shrink-0">
                         <p className="font-display font-semibold text-red-600 text-lg">
                             Our Ministries
                         </p>
@@ -49,7 +49,7 @@ export function MinistriesScroll() {
                         </h2>
                     </div>
 
-                    <div className="w-full max-w-[1600px] overflow-hidden rounded-3xl glass-panel-strong border-white/10 shadow-2xl">
+                    <div className="w-full max-w-[calc(100vw-5rem)] 2xl:max-w-[calc(100vw-6rem)] min-[2200px]:max-w-[calc(100vw-8rem)] overflow-hidden rounded-3xl glass-panel-strong border-white/10 shadow-2xl">
                         <Swiper
                             modules={[EffectFade]}
                             effect="fade"
@@ -63,7 +63,7 @@ export function MinistriesScroll() {
                         >
                             {MINISTRIES.map((m, index) => (
                                 <SwiperSlide key={m.name}>
-                                    <div className="grid min-h-[75vh] xl:min-h-[85vh] lg:grid-cols-[1fr_1fr] xl:grid-cols-[1.1fr_1fr] 2xl:grid-cols-[1.2fr_1fr]">
+                                    <div className="grid h-[clamp(520px,58vw,720px)] xl:grid-cols-[1.08fr_0.92fr] 2xl:grid-cols-[1.1fr_0.9fr] min-[2200px]:grid-cols-[1.12fr_0.88fr]">
                                         <div className="relative h-full overflow-hidden">
                                             <div className="absolute inset-0 w-full h-full">
                                                 <Image
@@ -72,12 +72,12 @@ export function MinistriesScroll() {
                                                     fill
                                                     className="object-cover object-[center_20%]"
                                                     unoptimized
-                                                    sizes="50vw"
+                                                    sizes="(min-width: 2200px) 56vw, (min-width: 1536px) 55vw, 54vw"
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
                                             </div>
                                         </div>
-                                        <div className="relative flex h-full items-center justify-center" style={{ padding: "clamp(1.5rem,4vw,6rem)" }}>
+                                        <div className="relative flex h-full items-center justify-center px-10 py-8 xl:px-12 2xl:px-16 min-[2200px]:px-20">
                                             <AnimatePresence mode="wait">
                                                 {activeIndex === index && (
                                                     <motion.div
@@ -87,14 +87,14 @@ export function MinistriesScroll() {
                                                         animate="animate"
                                                         exit="exit"
                                                         transition={{ duration: 0.5, ease: "easeOut" }}
-                                                        className="w-full max-w-[640px] text-center mx-auto"
+                                                        className="w-full max-w-[640px] 2xl:max-w-[720px] min-[2200px]:max-w-[820px] text-center mx-auto"
                                                     >
-                                                        <p className="label-cap text-red-600">{m.name}</p>
-                                                        <h3 className="mt-4 h-section text-ink text-balance">{m.name}</h3>
-                                                        <p className="mt-6 body-lg text-ink-muted">{m.description}</p>
+                                                        <p className="label-cap text-red-600 2xl:text-[15px] min-[2200px]:text-[17px]">{m.name}</p>
+                                                        <h3 className="mt-4 h-section text-ink text-balance 2xl:text-[clamp(3rem,3vw,4rem)] min-[2200px]:text-[4.25rem]">{m.name}</h3>
+                                                        <p className="mt-6 body-lg text-ink-muted 2xl:text-[1.6rem] min-[2200px]:text-[1.85rem] min-[2200px]:leading-relaxed">{m.description}</p>
                                                         <Link
                                                             href="/ministries"
-                                                            className="mt-8 inline-flex items-center gap-1 text-sm font-medium text-[var(--accent-deep)] hover:underline mx-auto"
+                                                            className="mt-8 inline-flex items-center gap-1 text-sm 2xl:text-base min-[2200px]:text-lg font-medium text-[var(--accent-deep)] hover:underline mx-auto"
                                                             aria-label={`Explore the ${m.name}`}
                                                         >
                                                             Explore <ArrowUpRight className="h-4 w-4" />
@@ -109,7 +109,7 @@ export function MinistriesScroll() {
 
                             {/* CTA Slide */}
                             <SwiperSlide key="cta">
-                                <div className="grid min-h-[75vh] xl:min-h-[85vh] lg:grid-cols-[1fr_1fr] xl:grid-cols-[1.1fr_1fr] 2xl:grid-cols-[1.2fr_1fr]">
+                                <div className="grid h-[clamp(620px,64vw,760px)] xl:grid-cols-[1.08fr_0.92fr] 2xl:grid-cols-[1.1fr_0.9fr] min-[2200px]:grid-cols-[1.12fr_0.88fr]">
                                     <div className="relative h-full overflow-hidden">
                                         <div className="absolute inset-0 w-full h-full">
                                             <Image
@@ -118,12 +118,12 @@ export function MinistriesScroll() {
                                                 fill
                                                 className="object-cover object-[center_20%]"
                                                 unoptimized
-                                                sizes="50vw"
+                                                sizes="(min-width: 2200px) 56vw, (min-width: 1536px) 55vw, 54vw"
                                             />
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
                                         </div>
                                     </div>
-                                    <div className="relative flex h-full items-center justify-center" style={{ padding: "clamp(1.5rem,4vw,6rem)" }}>
+                                    <div className="relative flex h-full min-h-0 items-center justify-center px-8 py-8 xl:px-10 xl:py-8 2xl:px-14 2xl:py-10 min-[2200px]:px-16 min-[2200px]:py-12">
                                         <AnimatePresence mode="wait">
                                             {activeIndex === MINISTRIES.length && (
                                                 <motion.div
@@ -133,21 +133,21 @@ export function MinistriesScroll() {
                                                     animate="animate"
                                                     exit="exit"
                                                     transition={{ duration: 0.5, ease: "easeOut" }}
-                                                    className="w-full max-w-[800px] text-center mx-auto"
+                                                    className="w-full max-w-[760px] 2xl:max-w-[880px] min-[2200px]:max-w-[980px] max-h-full text-center mx-auto flex flex-col items-center justify-center"
                                                 >
                                                     <p className="label-cap text-red-600">Find Your Place</p>
-                                                    <h3 className="mt-4 h-section text-ink text-pretty">Every ministry has a seat with your name on it.</h3>
-                                                    <div className="mt-6 space-y-4">
-                                                        <p className="body-lg text-ink-muted">
+                                                    <h3 className="mt-3 font-display font-semibold text-ink text-pretty leading-[1.08] text-[clamp(2.2rem,3.2vw,3.8rem)] 2xl:text-[clamp(2.7rem,2.8vw,4rem)] min-[2200px]:text-[4.25rem]">Every ministry has a seat with your name on it.</h3>
+                                                    <div className="mt-4 space-y-3">
+                                                        <p className="text-ink-muted leading-relaxed text-[clamp(1rem,1.4vw,1.35rem)] 2xl:text-[1.45rem] min-[2200px]:text-[1.65rem]">
                                                             Whether you&apos;re stepping in for the first time or looking to go
                                                             deeper in your faith journey, our ministries are open, welcoming,
                                                             and waiting for you. You won&apos;t regret walking through those doors.
                                                         </p>
-                                                        <p className="text-sm text-ink-muted/70 italic">
+                                                        <p className="italic text-ink-muted/70 text-sm 2xl:text-base min-[2200px]:text-lg">
                                                             Come as you are. Leave changed.
                                                         </p>
                                                     </div>
-                                                    <div className="mt-8 flex flex-wrap gap-4 justify-center">
+                                                    <div className="mt-5 flex flex-wrap items-center justify-center gap-3 2xl:gap-4">
                                                         <PillButton href="#service-times" variant="primary" size="md">
                                                             Visit Us This Sunday
                                                         </PillButton>

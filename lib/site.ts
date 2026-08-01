@@ -193,6 +193,7 @@ export const PASTOR = {
 
 export const THEME_2026 = {
   label: "Theme for 2026",
-  scripture: "Hear the Word, Understand It, Bear Fruit a Hundredfold",
+  scripture:
+    "Hear the Word, Understand It, Bear Fruit a Hundredfold, Sixtyfold and a Thirtyfold",
   reference: "Matthew 13:23",
 } as const

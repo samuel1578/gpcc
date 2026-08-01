@@ -41,7 +41,7 @@ export function ConnectSection() {
     >
       <PageContainer className="py-5">
         <div className="overflow-hidden rounded-3xl glass-panel-strong">
-          <div className="flex flex-col lg:grid lg:grid-cols-[clamp(600px,75%,1400px)_1fr] lg:min-h-[clamp(440px,48vw,620px)] [@media(min-width:1024px)_and_(max-width:1536px)]:lg:grid-cols-[1.2fr_1fr]">
+          <div className="flex flex-col lg:grid lg:grid-cols-[clamp(600px,75%,1400px)_1fr] lg:min-h-[clamp(440px,48vw,620px)] [@media(min-width:1024px)_and_(max-width:1536px)]:lg:grid-cols-[1.2fr_1fr] [@media(min-width:1537px)]:grid-cols-[1.3fr_1fr] [@media(min-width:2200px)]:grid-cols-[1.25fr_1fr] [@media(min-width:1537px)]:min-h-[620px] [@media(min-width:2200px)]:min-h-[700px]">
 
             {/* Image column */}
             <div className="relative h-[320px] w-full overflow-hidden lg:h-auto lg:min-h-full lg:rounded-l-3xl">
@@ -50,13 +50,13 @@ export function ConnectSection() {
                 alt="Community at Global Peace Christian Centre"
                 fill
                 className="object-cover object-top"
-                sizes="(max-width: 1024px) 100vw, 40vw"
+                sizes="(max-width: 1024px) 100vw, (min-width: 2200px) 56vw, (min-width: 1537px) 57vw, 55vw"
                 quality={85}
               />
             </div>
 
             {/* Content column */}
-            <div className="flex flex-col justify-center px-6 py-10 lg:p-[clamp(2.75rem,4.5vw,5.5rem)_clamp(1.75rem,3.25vw,4.5rem)]">
+            <div className="flex flex-col justify-center px-6 py-10 lg:p-[clamp(2.75rem,4.5vw,5.5rem)_clamp(1.75rem,3.25vw,4.5rem)] [@media(min-width:1537px)]:px-16 [@media(min-width:1537px)]:py-14 [@media(min-width:2200px)]:px-20 [@media(min-width:2200px)]:py-16">
               <Reveal className="max-w-2xl">
                 <p className="font-display font-semibold text-red-600" style={{ fontSize: "clamp(1.5rem,2.5vw,3rem)" }}>Stay connected</p>
                 <EditableText
@@ -64,20 +64,20 @@ export function ConnectSection() {
                   label="Connect Heading"
                   pageKey="home"
                   as="h2"
-                  className="mt-3 h-section text-ink"
+                  className="mt-3 h-section text-ink [@media(min-width:1537px)]:whitespace-nowrap [@media(min-width:1537px)]:text-[clamp(3rem,3.4vw,4.25rem)] [@media(min-width:2200px)]:text-[4.5rem]"
                 >
                   Don't miss what's next.
                 </EditableText>
               </Reveal>
 
-              <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-12 [@media(min-width:1024px)_and_(max-width:1536px)]:lg:grid-cols-1 [@media(min-width:1024px)_and_(max-width:1536px)]:lg:gap-8">
+              <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-12 [@media(min-width:1024px)_and_(max-width:1536px)]:lg:grid-cols-1 [@media(min-width:1024px)_and_(max-width:1536px)]:lg:gap-8 [@media(min-width:1537px)]:grid-cols-[1.15fr_0.85fr] [@media(min-width:1537px)]:gap-10 [@media(min-width:2200px)]:gap-14">
                 {/* Newsletter */}
                 <Reveal>
                   <h3 className="font-display text-2xl font-semibold text-ink">Newsletter</h3>
                   <p className="mt-2 text-sm text-ink-muted">
                     Devotionals, sermons, and event reminders — straight to your inbox.
                   </p>
-                  <form action={formAction} className="mt-5 flex flex-col gap-3 sm:flex-row">
+                  <form action={formAction} className="mt-5 flex flex-col gap-3 sm:flex-row [@media(min-width:1537px)]:flex-row [@media(min-width:1537px)]:items-center">
                     <label className="relative flex-1">
                       <span className="sr-only">Email</span>
                       <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
@@ -101,7 +101,7 @@ export function ConnectSection() {
                         />
                       )}
                     </label>
-                    <PillButton type="submit" disabled={isPending} variant="primary">
+                    <PillButton type="submit" disabled={isPending} variant="primary" className="shrink-0">
                       {isPending ? "Subscribing…" : "Sign Up"}
                     </PillButton>
                   </form>
@@ -133,7 +133,7 @@ export function ConnectSection() {
 
                 {/* WhatsApp + social */}
                 <Reveal delay={0.1}>
-                  <div className="rounded-2xl glass-panel-subtle p-6 sm:p-8">
+                  <div className="rounded-2xl glass-panel-subtle p-6 sm:p-8 [@media(min-width:1537px)]:p-6 [@media(min-width:2200px)]:p-8">
                     <h3 className="font-display text-2xl font-semibold text-ink">WhatsApp Channel</h3>
                     <p className="mt-2 text-sm text-ink-muted">
                       Daily encouragement and live updates. Join the family on WhatsApp.
