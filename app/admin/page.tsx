@@ -33,10 +33,10 @@ export default async function AdminDashboardPage() {
         },
     ]
     return (
-        <div className="space-y-10">
+        <div className="space-y-8">
             <Reveal>
                 <div className="space-y-2">
-                    <h1 className="font-display text-4xl font-bold tracking-tight text-ink">
+                    <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                         Welcome back, Admin
                     </h1>
                     <p className="text-ink-muted max-w-2xl">

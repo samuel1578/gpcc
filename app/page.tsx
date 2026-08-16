@@ -1,5 +1,6 @@
 import { HeroSection } from "@/components/home/hero-section"
 import { ThemeSection } from "@/components/home/theme-section"
+import { FeaturedSermons } from "@/components/home/featured-sermons"
 import { PastorWelcome } from "@/components/home/pastor-welcome"
 import { MinistriesGrid } from "@/components/home/ministries-grid"
 import { ServiceTimes } from "@/components/home/service-times"
@@ -11,6 +12,7 @@ import { ConnectSection } from "@/components/home/connect-section"
 import { ParallaxContent } from "@/components/layout/parallax-content"
 import { getFeaturedTestimonials } from "@/lib/actions/testimonies"
 import { getHomepageFeaturedEvents } from "@/lib/actions/events"
+import { getSpotlightSermons } from "@/lib/actions/sermons"
 import { Metadata } from "next"
 import { HomeStructuredData } from "@/components/seo/home-structured-data"
 
@@ -26,6 +28,7 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const featuredTestimonials = await getFeaturedTestimonials()
   const homepageEvents = await getHomepageFeaturedEvents()
+  const spotlightSermons = await getSpotlightSermons()
 
   return (
     <>
@@ -33,6 +36,7 @@ export default async function HomePage() {
       <HeroSection />
       <ParallaxContent>
         <ThemeSection />
+        <FeaturedSermons sermons={spotlightSermons} />
         <PastorWelcome />
         <MinistriesGrid />
         <ServiceTimes />

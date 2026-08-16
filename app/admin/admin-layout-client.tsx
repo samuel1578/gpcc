@@ -16,9 +16,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarProvider,
-    SidebarTrigger,
     SidebarInset,
 } from "@/components/ui/sidebar"
+import { AdminPageBanner } from "@/components/admin/admin-page-banner"
 
 import { usePathname } from "next/navigation"
 
@@ -40,20 +40,20 @@ export default function AdminLayoutClient({ children }: { children: ReactNode })
         <SidebarProvider>
             <div className="flex min-h-screen w-full bg-[#f5f3ee]">
                 <Sidebar className="glass-panel-dark border-r border-white/10" collapsible="icon">
-                    <SidebarHeader className="border-b border-white/10 p-4">
-                        <Link href="/" className="flex items-center gap-3">
+                    <SidebarHeader className="border-b border-white/10 px-4 py-5">
+                        <Link href="/" className="flex items-start gap-3">
                             <Image
                                 src="/images/hero/logo.png"
                                 alt="GPCC Logo"
-                                width={40}
-                                height={40}
-                                className="h-10 w-auto object-contain"
+                                width={48}
+                                height={48}
+                                className="h-12 w-auto shrink-0 object-contain sm:h-14"
                             />
-                            <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
-                                <span className="font-display text-sm font-semibold text-white tracking-tight">
-                                    GPCC Admin
+                            <div className="flex min-w-0 flex-col gap-1 truncate group-data-[collapsible=icon]:hidden">
+                                <span className="font-display text-[15px] font-bold leading-tight tracking-tight text-white">
+                                    Global Peace Christian Centre
                                 </span>
-                                <span className="text-[10px] uppercase tracking-widest text-white/50">
+                                <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-red-400">
                                     Portal
                                 </span>
                             </div>
@@ -101,12 +101,7 @@ export default function AdminLayoutClient({ children }: { children: ReactNode })
                 </Sidebar>
 
                 <SidebarInset className="flex flex-col">
-                    <header className="flex h-16 items-center gap-4 border-b border-black/5 px-6 bg-white/50 backdrop-blur-md">
-                        <SidebarTrigger className="lg:hidden" />
-                        <div className="flex-1">
-                            <h2 className="text-sm font-medium text-ink-muted">Admin Portal</h2>
-                        </div>
-                    </header>
+                    <AdminPageBanner />
                     <main className="flex-1 overflow-y-auto p-6 lg:p-10">
                         <div className="mx-auto max-w-7xl">
                             {children}

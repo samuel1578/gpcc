@@ -1,22 +1,25 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { PlayCircle, Trash2, Plus, AlertCircle } from "lucide-react"
-import { createSermon, deleteSermon, getSermons } from "@/lib/actions/sermons"
+import { PlayCircle, Trash2, Plus, AlertCircle, Loader2 } from "lucide-react"
+import { createSermon, deleteSermon, getSermons, setSermonSpotlight } from "@/lib/actions/sermons"
 import { extractYouTubeId } from "@/lib/youtube"
 import { Reveal } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
 import { toast } from "sonner"
 import { useEffect } from "react"
+import type { Sermon } from "@/lib/types/database"
 
 export default function SermonsAdminPage() {
-    const [sermons, setSermons] = useState<any[]>([])
+    const [sermons, setSermons] = useState<Sermon[]>([])
     const [title, setTitle] = useState("")
     const [url, setUrl] = useState("")
     const [isPending, startTransition] = useTransition()
     const [videoId, setVideoId] = useState<string | null>(null)
+    const [spotlightPendingId, setSpotlightPendingId] = useState<string | null>(null)
 
     useEffect(() => {
         const fetchSermons = async () => {
@@ -58,6 +61,34 @@ export default function SermonsAdminPage() {
             setSermons(updated)
         } catch (err: any) {
             toast.error("Failed to delete sermon")
+        }
+    }
+
+    const spotlightCount = sermons.filter((s) => s.is_spotlight).length
+    const atMaxSpotlight = spotlightCount >= 6
+
+    const handleToggleSpotlight = async (sermon: Sermon) => {
+        if (spotlightPendingId !== null) return
+
+        const nextEnabled = !sermon.is_spotlight
+        setSpotlightPendingId(sermon.id)
+
+        try {
+            await setSermonSpotlight(sermon.id, nextEnabled)
+            toast.success(
+                nextEnabled
+                    ? `"${sermon.title}" added to Featured Sermons`
+                    : `"${sermon.title}" removed from Featured Sermons`
+            )
+            const updated = await getSermons()
+            setSermons(updated)
+        } catch (err: any) {
+            console.error("Toggle spotlight error:", err)
+            toast.error("Failed to update Featured Sermons", {
+                description: err.message || "Please try again."
+            })
+        } finally {
+            setSpotlightPendingId(null)
         }
     }
 
@@ -144,7 +175,17 @@ export default function SermonsAdminPage() {
                 <div className="lg:col-span-7">
                     <Reveal delay={0.2}>
                         <div className="space-y-4">
-                            <h3 className="font-display text-xl font-bold text-ink">Existing Sermons</h3>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h3 className="font-display text-xl font-bold text-ink">Existing Sermons</h3>
+                                <span className={`text-xs font-bold uppercase tracking-wider ${atMaxSpotlight ? "text-red-600" : "text-ink-muted"}`}>
+                                    Featured Sermons: {spotlightCount} / 6
+                                </span>
+                            </div>
+                            {atMaxSpotlight && (
+                                <p className="text-[11px] text-amber-600 flex items-center gap-1">
+                                    <AlertCircle className="h-3 w-3 shrink-0" /> Maximum of 6 Featured Sermons reached. Turn one off to select another.
+                                </p>
+                            )}
                             {sermons.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/5 p-12 text-center bg-white/30">
                                     <PlayCircle className="h-10 w-10 text-ink-muted/30 mb-4" />
@@ -167,6 +208,24 @@ export default function SermonsAdminPage() {
                                             <div className="flex-1 min-w-0">
                                                 <h4 className="font-bold text-ink truncate">{sermon.title}</h4>
                                                 <p className="text-[10px] text-ink-muted truncate">{sermon.youtube_url}</p>
+                                            </div>
+                                            <div className="flex shrink-0 flex-col items-center gap-1.5" title="Homepage spotlight">
+                                                <Switch
+                                                    checked={sermon.is_spotlight}
+                                                    disabled={spotlightPendingId !== null || (!sermon.is_spotlight && atMaxSpotlight)}
+                                                    onCheckedChange={() => handleToggleSpotlight(sermon)}
+                                                    aria-label={`${sermon.is_spotlight ? "Remove" : "Add"} ${sermon.title} ${sermon.is_spotlight ? "from" : "to"} Featured Sermons`}
+                                                />
+                                                {spotlightPendingId === sermon.id ? (
+                                                    <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-ink-muted">
+                                                        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                                                        Saving
+                                                    </span>
+                                                ) : (
+                                                    <span className={`text-[9px] font-bold uppercase tracking-wider ${sermon.is_spotlight ? "text-red-600" : "text-ink-muted"}`}>
+                                                        {sermon.is_spotlight ? "Spotlight ON" : "Spotlight"}
+                                                    </span>
+                                                )}
                                             </div>
                                             <Button
                                                 variant="ghost"

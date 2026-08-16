@@ -3,6 +3,9 @@
 import { Swiper, SwiperSlide } from "swiper/react"
 import { EffectCoverflow, Pagination, Navigation } from "swiper/modules"
 import { Play, ChevronLeft, ChevronRight } from "lucide-react"
+import { SermonCard } from "@/components/sermons/sermon-card"
+import { cn } from "@/lib/utils"
+import type { Sermon } from "@/lib/types/database"
 
 // Import Swiper styles
 import "swiper/css"
@@ -10,18 +13,15 @@ import "swiper/css/effect-coverflow"
 import "swiper/css/pagination"
 import "swiper/css/navigation"
 
-interface Sermon {
-    id: string
-    title: string
-    youtube_url: string
-    thumbnail_url: string
-}
-
 interface SermonsSwiperProps {
     sermons: Sermon[]
+    /** Optional override for the slide that starts centered. Defaults to index 2 when 3+ sermons, else the middle of the list (Media Center behaviour). */
+    initialSlide?: number
+    /** Tighten the vertical rhythm for compact contexts (e.g. the homepage Featured Sermons section). */
+    compact?: boolean
 }
 
-export function SermonsSwiper({ sermons }: SermonsSwiperProps) {
+export function SermonsSwiper({ sermons, initialSlide: initialSlideProp, compact }: SermonsSwiperProps) {
     if (sermons.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -36,11 +36,11 @@ export function SermonsSwiper({ sermons }: SermonsSwiperProps) {
         )
     }
 
-    // Determine initial slide to center (prefer index 2 if available, else center of list)
-    const initialSlide = sermons.length >= 3 ? 2 : Math.floor((sermons.length - 1) / 2)
+    // Determine initial slide to center (override, else index 2 if available, else center of list)
+    const initialSlide = initialSlideProp ?? (sermons.length >= 3 ? 2 : Math.floor((sermons.length - 1) / 2))
 
     return (
-        <div className="w-full py-16 px-4 relative group/swiper">
+        <div className={cn("w-full px-4 relative group/swiper", compact ? "py-10" : "py-16")}>
             <Swiper
                 effect="coverflow"
                 grabCursor={true}
@@ -60,36 +60,11 @@ export function SermonsSwiper({ sermons }: SermonsSwiperProps) {
                     nextEl: ".swiper-button-next-custom",
                 }}
                 modules={[EffectCoverflow, Pagination, Navigation]}
-                className="sermons-swiper !pb-28"
+                className={cn("sermons-swiper", compact ? "!pb-16" : "!pb-28")}
             >
                 {sermons.map((sermon) => (
                     <SwiperSlide key={sermon.id} className="!w-[300px] sm:!w-[350px]">
-                        <a
-                            href={sermon.youtube_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block group"
-                        >
-                            <div className="glass-panel p-3 rounded-[2rem] transition-all duration-500 group-hover:shadow-[var(--shadow-elevated)] group-hover:-translate-y-2">
-                                <div className="relative aspect-video rounded-2xl overflow-hidden shadow-sm">
-                                    <img
-                                        src={sermon.thumbnail_url}
-                                        alt={sermon.title}
-                                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                    />
-                                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                        <div className="bg-white/90 p-4 rounded-full shadow-xl transform scale-75 group-hover:scale-100 transition-transform duration-500">
-                                            <Play className="h-6 w-6 text-red-600 fill-current" />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="mt-5 mb-2 text-center px-2">
-                                    <h4 className="font-display text-xl sm:text-2xl font-bold text-ink line-clamp-2 leading-tight transition-colors group-hover:text-red-600">
-                                        {sermon.title}
-                                    </h4>
-                                </div>
-                            </div>
-                        </a>
+                        <SermonCard sermon={sermon} />
                     </SwiperSlide>
                 ))}
             </Swiper>
@@ -122,6 +97,9 @@ export function SermonsSwiper({ sermons }: SermonsSwiperProps) {
                     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
                     border: 1px solid rgba(255, 255, 255, 0.15);
                     z-index: 30;
+                    /* Guarantee dots are visible at every breakpoint (desktop, tablet, mobile) */
+                    opacity: 1 !important;
+                    visibility: visible !important;
                 }
                 .sermons-swiper .swiper-pagination-bullet {
                     width: 10px;

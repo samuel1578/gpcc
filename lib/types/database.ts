@@ -68,3 +68,14 @@ export interface Pledge {
     created_at: string;
     updated_at: string | null;
 }
+
+export interface Sermon {
+    id: string
+    title: string
+    youtube_url: string
+    youtube_id?: string | null
+    thumbnail_url: string
+    created_at?: string
+    updated_at?: string | null
+    is_spotlight: boolean
+}
