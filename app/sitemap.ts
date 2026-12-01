@@ -2,7 +2,7 @@ import { MetadataRoute } from "next"
 import { SITE } from "@/lib/site"
 import { getPublishedEvents } from "@/lib/data/events"
 
-export const revalidate = 3600 // Revalidate at most every hour
+export const revalidate = 86400 // Daily, or on demand when events change
 
 /**
  * GPCC Sitemap Generator

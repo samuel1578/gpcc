@@ -12,7 +12,7 @@ export const getPublishedTestimonials = cachedRead(async () => {
 
     const { data, error } = await supabase
         .from("testimonies")
-        .select("*")
+        .select("id, title, slug, person_name, person_role, category, excerpt, content, quote, scripture_reference, cover_image_url, is_confidential")
         .eq("is_published", true)
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: false })

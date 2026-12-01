@@ -2,6 +2,7 @@ import { cachedRead } from "@/lib/cache"
 import { createPublicClient } from "@/lib/supabase/public"
 import type { Sermon } from "@/lib/types/database"
 
+const COLUMNS = "id, title, youtube_url, thumbnail_url"
 const MAX_SPOTLIGHT_SERMONS = 6
 
 export const getSermons = cachedRead(async () => {
@@ -9,7 +10,7 @@ export const getSermons = cachedRead(async () => {
 
     const { data, error } = await supabase
         .from("sermons")
-        .select("*")
+        .select(COLUMNS)
         .order("created_at", { ascending: false })
 
     // Throw so ISR keeps serving the last good page.
@@ -28,7 +29,7 @@ export const getSpotlightSermons = cachedRead(async () => {
 
     const { data, error } = await supabase
         .from("sermons")
-        .select("*")
+        .select(COLUMNS)
         .eq("is_spotlight", true)
         .order("created_at", { ascending: false })
         .limit(MAX_SPOTLIGHT_SERMONS)

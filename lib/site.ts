@@ -17,7 +17,6 @@ export const SITE = {
     youtube: "https://www.youtube.com/channel/UCudojbvqQOsf6ulSWu5vV8w",
     whatsapp: "https://whatsapp.com/channel/0029Vb71EIeCMY09nXOeuG3c",
   },
-  newsletter: "https://formspree.io/f/xblzaqyv",
 } as const
 
 export type NavChild = { label: string; href: string }

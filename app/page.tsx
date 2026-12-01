@@ -28,9 +28,11 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
-  const featuredTestimonials = await getFeaturedTestimonials()
-  const homepageEvents = await getHomepageFeaturedEvents()
-  const spotlightSermons = await getSpotlightSermons()
+  const [featuredTestimonials, homepageEvents, spotlightSermons] = await Promise.all([
+    getFeaturedTestimonials(),
+    getHomepageFeaturedEvents(),
+    getSpotlightSermons(),
+  ])
 
   return (
     <>

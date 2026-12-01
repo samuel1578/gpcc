@@ -3,12 +3,17 @@ import { cachedRead } from "@/lib/cache"
 import { createPublicClient } from "@/lib/supabase/public"
 import type { Event } from "@/lib/types/database"
 
+const HOME_COLUMNS = "id, title, slug, event_type, theme, venue, start_date, cover_image, featured"
+// created_at and updated_at feed the sitemap.
+const LIST_COLUMNS = "id, title, slug, event_type, theme, venue, start_date, cover_image, featured, end_date, short_description, created_at, updated_at"
+const DETAIL_COLUMNS = "id, title, slug, event_type, theme, venue, start_date, cover_image, featured, end_date, short_description, full_description, scripture, schedule"
+
 export const getPublishedEvents = cachedRead(async () => {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
         .from("events")
-        .select("*")
+        .select(LIST_COLUMNS)
         .eq("status", "published")
         .order("start_date", { ascending: true })
 
@@ -23,7 +28,7 @@ export const getFeaturedEvents = cachedRead(async () => {
 
     const { data, error } = await supabase
         .from("events")
-        .select("*")
+        .select(LIST_COLUMNS)
         .eq("status", "published")
         .eq("featured", true)
         .order("start_date", { ascending: true })
@@ -39,7 +44,7 @@ export const getHomepageFeaturedEvents = cachedRead(async () => {
 
     const { data, error } = await supabase
         .from("events")
-        .select("*")
+        .select(HOME_COLUMNS)
         .eq("status", "published")
         .eq("is_homepage_featured", true)
         .order("start_date", { ascending: true })
@@ -55,7 +60,7 @@ async function loadEventBySlug(slug: string): Promise<Event | null> {
 
     const { data, error } = await supabase
         .from("events")
-        .select("*")
+        .select(DETAIL_COLUMNS)
         .eq("slug", slug)
         .eq("status", "published")
         .maybeSingle()

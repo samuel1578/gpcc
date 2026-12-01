@@ -70,18 +70,18 @@ export function SiteFooter() {
             <ul className="mt-5 grid grid-cols-2 gap-y-2 text-sm text-white/65">
               {quickLinks.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="hover:text-white">
+                  <Link prefetch={false} href={l.href} className="hover:text-white">
                     {l.label}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link href="/about/who-we-are" className="hover:text-white">
+                <Link prefetch={false} href="/about/who-we-are" className="hover:text-white">
                   Who We Are
                 </Link>
               </li>
               <li>
-                <Link href="/about/leadership" className="hover:text-white">
+                <Link prefetch={false} href="/about/leadership" className="hover:text-white">
                   Leadership
                 </Link>
               </li>
