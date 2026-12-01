@@ -5,6 +5,8 @@ import { getPublishedEvents } from "@/lib/data/events"
 import { SITE } from "@/lib/site"
 import { Metadata } from "next"
 
+export const revalidate = 86400
+
 export const metadata: Metadata = {
   title: "Events",
   description: `Upcoming events, conferences, and gatherings at ${SITE.name}.`,
@@ -31,7 +33,7 @@ export default async function EventsPage() {
         imageStrip
       />
       <ParallaxContent>
-        <EventsList events={events} />
+        <EventsList events={events} renderedAt={new Date().toISOString()} />
       </ParallaxContent>
     </>
   )

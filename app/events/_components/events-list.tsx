@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { Calendar, MapPin, Clock, ArrowRight, Sparkles, AlertCircle } from "lucide-react"
@@ -13,11 +13,15 @@ import { Button } from "@/components/ui/button"
 
 interface EventsListProps {
   events: Event[]
+  renderedAt: string
 }
 
-export function EventsList({ events }: EventsListProps) {
+export function EventsList({ events, renderedAt }: EventsListProps) {
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming")
-  const now = new Date()
+  // The page is cached: hydrate with the time it was rendered, then switch to
+  // the visitor's clock so upcoming/past is correct.
+  const [now, setNow] = useState(() => new Date(renderedAt))
+  useEffect(() => setNow(new Date()), [])
 
   // Split into upcoming and past events
   const upcomingEvents = events.filter((e) => {

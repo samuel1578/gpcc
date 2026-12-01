@@ -6,6 +6,8 @@ import { BookShowcase } from "./_components/book-showcase"
 import { SITE } from "@/lib/site"
 import { Metadata } from "next"
 
+export const revalidate = 86400
+
 export const metadata: Metadata = {
     title: "Testimonies",
     description: `Stories of faith, restoration, and divine encounter at ${SITE.name}.`,

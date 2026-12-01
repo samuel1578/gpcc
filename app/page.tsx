@@ -16,6 +16,8 @@ import { getSpotlightSermons } from "@/lib/data/sermons"
 import { Metadata } from "next"
 import { HomeStructuredData } from "@/components/seo/home-structured-data"
 
+export const revalidate = 86400
+
 export const metadata: Metadata = {
   alternates: {
     canonical: "/",

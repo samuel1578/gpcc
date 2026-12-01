@@ -1,11 +1,19 @@
 import { notFound } from "next/navigation"
-import { getEventBySlug } from "@/lib/data/events"
+import { getEventBySlug, getPublishedEvents } from "@/lib/data/events"
 import { Reveal, RevealStagger } from "@/components/motion/reveal"
 import { Calendar, MapPin, Clock, BookOpen, Sparkles, ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { format } from "date-fns"
 import { AdaptivePoster } from "../adaptive-poster"
+
+export const revalidate = 86400
+export const dynamicParams = true
+
+export async function generateStaticParams() {
+    const events = await getPublishedEvents()
+    return events.map((event) => ({ slug: event.slug }))
+}
 
 interface EventDetailPageProps {
     params: Promise<{

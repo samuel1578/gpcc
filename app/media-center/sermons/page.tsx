@@ -5,6 +5,8 @@ import { SermonsSwiper } from "@/components/sermons/sermons-swiper"
 import { getSermons } from "@/lib/data/sermons"
 import { SITE } from "@/lib/site"
 
+export const revalidate = 86400
+
 export const metadata: Metadata = {
     title: `Sermons – ${SITE.name}`,
     alternates: {

@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { revalidatePath } from "next/cache"
+import { revalidateSermons } from "@/lib/cache"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import { extractYouTubeId, buildThumbnailUrl } from "@/lib/youtube"
 import type { Sermon } from "@/lib/types/database"
@@ -33,8 +33,7 @@ export async function createSermon(title: string, youtubeUrl: string) {
         throw new Error(error.message)
     }
 
-    revalidatePath("/admin/sermons")
-    revalidatePath("/media-center/sermons")
+    revalidateSermons()
 
     return { success: true, data }
 }
@@ -71,8 +70,7 @@ export async function deleteSermon(id: string) {
         throw new Error(error.message)
     }
 
-    revalidatePath("/admin/sermons")
-    revalidatePath("/media-center/sermons")
+    revalidateSermons()
 
     return { success: true }
 }
@@ -109,9 +107,7 @@ export async function setSermonSpotlight(id: string, enabled: boolean) {
 
     // 2. Already in the desired state — idempotent success
     if (target.is_spotlight === enabled) {
-        revalidatePath("/")
-        revalidatePath("/admin/sermons")
-        revalidatePath("/media-center/sermons")
+        revalidateSermons()
         return { success: true, data: target }
     }
 
@@ -145,9 +141,7 @@ export async function setSermonSpotlight(id: string, enabled: boolean) {
         throw new Error(updateError.message)
     }
 
-    revalidatePath("/")
-    revalidatePath("/admin/sermons")
-    revalidatePath("/media-center/sermons")
+    revalidateSermons()
 
     return { success: true, data: data as Sermon }
 }

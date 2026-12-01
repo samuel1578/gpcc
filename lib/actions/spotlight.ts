@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidateGallery } from "@/lib/cache"
 import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import {
@@ -80,7 +80,7 @@ export async function addSpotlightImage(url: string, label: string, aspect: stri
 
     const albumId = await ensureSpotlightAlbum()
     await addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label, aspect }) }])
-    revalidatePath("/")
+    revalidateGallery(albumId)
 }
 
 /**
@@ -119,7 +119,7 @@ export async function updateSpotlightImage(id: string, data: { label?: string; a
     })
 
     await reorderAlbumImages(albumId, updatedImages)
-    revalidatePath("/")
+    revalidateGallery(albumId)
 }
 
 /**
@@ -138,7 +138,7 @@ export async function deleteSpotlightImage(id: string): Promise<void> {
 
     const filteredImages = album.images.filter(img => img.url !== id)
     await reorderAlbumImages(albumId, filteredImages)
-    revalidatePath("/")
+    revalidateGallery(albumId)
 }
 
 /**
@@ -157,5 +157,5 @@ export async function reorderSpotlightImages(images: SpotlightImage[]): Promise<
     }))
 
     await reorderAlbumImages(albumId, mappedImages)
-    revalidatePath("/")
+    revalidateGallery(albumId)
 }

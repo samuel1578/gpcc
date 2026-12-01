@@ -1,8 +1,7 @@
+import { REVALIDATE_SECONDS } from "@/lib/cache"
 import type { Album } from "@/lib/actions/gallery"
 import type { SpotlightImage } from "@/lib/actions/spotlight"
 import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
-
-const REVALIDATE_SECONDS = 3600
 
 /** Public Worker read. Throws so ISR keeps serving the last good page. */
 async function fetchWorker(path: string, tags: string[]): Promise<Response> {

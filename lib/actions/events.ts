@@ -5,7 +5,7 @@ import { getEventBySlug as getPublicEventBySlug } from "@/lib/data/events"
 import type { Event } from "@/lib/types/database"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import type { z } from "zod"
-import { revalidatePath } from "next/cache"
+import { revalidateEvents } from "@/lib/cache"
 import { eventPatchSchema, eventSchema, type EventFormValues } from "@/lib/validations/event"
 
 /**
@@ -140,9 +140,7 @@ export async function createEvent(values: EventFormValues) {
             throw new Error(error.message)
         }
 
-        revalidatePath("/admin/events")
-        revalidatePath("/events")
-        revalidatePath("/", "layout")
+        revalidateEvents(validatedFields.slug)
 
         return { success: true as const, data: data as Event }
     } catch (err: any) {
@@ -169,7 +167,7 @@ export async function updateEvent(id: string, values: EventFormValues | z.infer<
         // Get existing to check for image replacement
         const { data: existing } = await supabase
             .from("events")
-            .select("cover_image")
+            .select("cover_image, slug")
             .eq("id", id)
             .single()
 
@@ -193,9 +191,7 @@ export async function updateEvent(id: string, values: EventFormValues | z.infer<
             await deleteImageFromStorage(existing.cover_image)
         }
 
-        revalidatePath("/admin/events")
-        revalidatePath("/events")
-        revalidatePath("/", "layout")
+        revalidateEvents(existing?.slug, data.slug)
 
         return { success: true as const, data: data as Event }
     } catch (err: any) {
@@ -215,7 +211,7 @@ export async function deleteEvent(id: string) {
         // Get existing to cleanup storage
         const { data: existing } = await supabase
             .from("events")
-            .select("cover_image")
+            .select("cover_image, slug")
             .eq("id", id)
             .single()
 
@@ -233,9 +229,7 @@ export async function deleteEvent(id: string) {
             await deleteImageFromStorage(existing.cover_image)
         }
 
-        revalidatePath("/admin/events")
-        revalidatePath("/events")
-        revalidatePath("/", "layout")
+        revalidateEvents(existing?.slug)
 
         return { success: true }
     } catch (err: any) {

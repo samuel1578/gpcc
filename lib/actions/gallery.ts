@@ -1,7 +1,7 @@
 "use server"
 
 import { redirect } from "next/navigation"
-import { revalidatePath } from "next/cache"
+import { revalidateGallery } from "@/lib/cache"
 import { requireAdminAuth } from "@/lib/actions/auth"
 
 const WORKER_URL = process.env.CLOUDFLARE_WORKER_URL
@@ -81,8 +81,7 @@ export async function createAlbum(formData: FormData): Promise<void> {
 
     if (!res.ok) throw new Error("Failed to create album")
 
-    revalidatePath("/gallery")
-    revalidatePath("/admin/gallery")
+    revalidateGallery()
     redirect("/admin/gallery")
 }
 
@@ -102,9 +101,7 @@ export async function updateAlbum(id: string, data: Partial<Album>): Promise<voi
 
     if (!res.ok) throw new Error("Failed to update album")
 
-    revalidatePath("/gallery")
-    revalidatePath("/admin/gallery")
-    revalidatePath(`/admin/gallery/${id}`)
+    revalidateGallery(id)
 }
 
 export async function deleteAlbum(id: string): Promise<void> {
@@ -121,8 +118,7 @@ export async function deleteAlbum(id: string): Promise<void> {
 
     if (!res.ok) throw new Error("Failed to delete album")
 
-    revalidatePath("/gallery")
-    revalidatePath("/admin/gallery")
+    revalidateGallery(id)
 }
 
 export async function addImagesToAlbum(id: string, images: GalleryImage[]): Promise<void> {
@@ -141,8 +137,7 @@ export async function addImagesToAlbum(id: string, images: GalleryImage[]): Prom
 
     if (!res.ok) throw new Error("Failed to add images")
 
-    revalidatePath("/gallery")
-    revalidatePath(`/admin/gallery/${id}`)
+    revalidateGallery(id)
 }
 
 export async function deleteImageFromAlbum(id: string, imageUrl: string): Promise<void> {
@@ -159,8 +154,7 @@ export async function deleteImageFromAlbum(id: string, imageUrl: string): Promis
 
     if (!res.ok) throw new Error("Failed to delete image")
 
-    revalidatePath("/gallery")
-    revalidatePath(`/admin/gallery/${id}`)
+    revalidateGallery(id)
 }
 
 export async function reorderAlbumImages(id: string, images: GalleryImage[]): Promise<void> {
@@ -179,6 +173,5 @@ export async function reorderAlbumImages(id: string, images: GalleryImage[]): Pr
 
     if (!res.ok) throw new Error("Failed to reorder images")
 
-    revalidatePath("/gallery")
-    revalidatePath(`/admin/gallery/${id}`)
+    revalidateGallery(id)
 }

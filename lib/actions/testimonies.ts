@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getTestimonyBySlug as getPublicTestimonyBySlug } from "@/lib/data/testimonies"
 import type { Testimony } from "@/lib/types/database"
 import type { z } from "zod"
-import { revalidatePath } from "next/cache"
+import { revalidateTestimonies } from "@/lib/cache"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import { testimonyPatchSchema, testimonySchema, type TestimonyFormValues } from "@/lib/validations/testimony"
 
@@ -140,9 +140,7 @@ export async function createTestimony(values: TestimonyFormValues) {
             throw new Error(error.message)
         }
 
-        revalidatePath("/admin/testimonies")
-        revalidatePath("/about/testimonies")
-        revalidatePath("/", "layout")
+        revalidateTestimonies()
 
         return { success: true as const, data: data as Testimony }
     } catch (err: any) {
@@ -193,9 +191,7 @@ export async function updateTestimony(id: string, values: TestimonyFormValues | 
             await deleteImageFromStorage(existing.cover_image_url)
         }
 
-        revalidatePath("/admin/testimonies")
-        revalidatePath("/about/testimonies")
-        revalidatePath("/", "layout")
+        revalidateTestimonies()
 
         return { success: true as const, data: data as Testimony }
     } catch (err: any) {
@@ -230,9 +226,7 @@ export async function deleteTestimony(id: string) {
         await deleteImageFromStorage(existing.cover_image_url)
     }
 
-    revalidatePath("/admin/testimonies")
-    revalidatePath("/about/testimonies")
-    revalidatePath("/", "layout")
+    revalidateTestimonies()
 
     return { success: true }
 }

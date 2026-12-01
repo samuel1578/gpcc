@@ -1,7 +1,9 @@
+import { cache } from "react"
+import { cachedRead } from "@/lib/cache"
 import { createPublicClient } from "@/lib/supabase/public"
 import type { Event } from "@/lib/types/database"
 
-export async function getPublishedEvents() {
+export const getPublishedEvents = cachedRead(async () => {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
@@ -14,9 +16,9 @@ export async function getPublishedEvents() {
     if (error) throw new Error(`Failed to load published events: ${error.code}`)
 
     return data as Event[]
-}
+}, ["getPublishedEvents"], ["events"])
 
-export async function getFeaturedEvents() {
+export const getFeaturedEvents = cachedRead(async () => {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
@@ -30,9 +32,9 @@ export async function getFeaturedEvents() {
     if (error) throw new Error(`Failed to load featured events: ${error.code}`)
 
     return data as Event[]
-}
+}, ["getFeaturedEvents"], ["events"])
 
-export async function getHomepageFeaturedEvents() {
+export const getHomepageFeaturedEvents = cachedRead(async () => {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
@@ -46,9 +48,9 @@ export async function getHomepageFeaturedEvents() {
     if (error) throw new Error(`Failed to load homepage featured events: ${error.code}`)
 
     return data as Event[]
-}
+}, ["getHomepageFeaturedEvents"], ["events"])
 
-export async function getEventBySlug(slug: string): Promise<Event | null> {
+async function loadEventBySlug(slug: string): Promise<Event | null> {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
@@ -63,3 +65,11 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
 
     return data as Event | null
 }
+
+/** Deduplicated per request: generateMetadata and the page share one read. */
+export const getEventBySlug = cache(async (slug: string): Promise<Event | null> => {
+    // Cache tags are limited to 256 characters.
+    if (slug.length > 200) return null
+
+    return cachedRead(loadEventBySlug, ["getEventBySlug"], ["events", `event:${slug}`])(slug)
+})

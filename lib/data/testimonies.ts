@@ -1,3 +1,4 @@
+import { cachedRead } from "@/lib/cache"
 import { createPublicClient } from "@/lib/supabase/public"
 import type { Testimony } from "@/lib/types/database"
 
@@ -6,7 +7,7 @@ function hideConfidentialName(testimony: Testimony): Testimony {
     return testimony.is_confidential ? { ...testimony, person_name: null } : testimony
 }
 
-export async function getPublishedTestimonials() {
+export const getPublishedTestimonials = cachedRead(async () => {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
@@ -20,9 +21,9 @@ export async function getPublishedTestimonials() {
     if (error) throw new Error(`Failed to load published testimonials: ${error.code}`)
 
     return (data as Testimony[]).map(hideConfidentialName)
-}
+}, ["getPublishedTestimonials"], ["testimonies"])
 
-export async function getFeaturedTestimonials() {
+export const getFeaturedTestimonials = cachedRead(async () => {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
@@ -38,9 +39,9 @@ export async function getFeaturedTestimonials() {
     if (error) throw new Error(`Failed to load featured testimonials: ${error.code}`)
 
     return (data as Testimony[]).map(hideConfidentialName)
-}
+}, ["getFeaturedTestimonials"], ["testimonies"])
 
-export async function getTestimonyBySlug(slug: string): Promise<Testimony | null> {
+export const getTestimonyBySlug = cachedRead(async (slug: string): Promise<Testimony | null> => {
     const supabase = createPublicClient()
 
     const { data, error } = await supabase
@@ -54,4 +55,4 @@ export async function getTestimonyBySlug(slug: string): Promise<Testimony | null
     if (error) throw new Error(`Failed to load testimony by slug: ${error.code}`)
 
     return data ? hideConfidentialName(data as Testimony) : null
-}
+}, ["getTestimonyBySlug"], ["testimonies"])
