@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { Suspense, useCallback, useEffect, useState } from "react"
 import Image from "next/image"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Quote } from "lucide-react"
 import { ease, fadeUp } from "@/lib/motion"
@@ -21,23 +21,34 @@ interface TestimoniesListProps {
     testimonies: Testimony[]
 }
 
+/**
+ * Reports ?slug= for deep links, links from other pages and the back button.
+ * Isolated because useSearchParams opts its Suspense boundary out of the
+ * static HTML, which must keep the list.
+ */
+function SlugSync({ onChange }: { onChange: (slug: string | null) => void }) {
+    const slug = useSearchParams().get("slug")
+
+    useEffect(() => onChange(slug), [slug, onChange])
+
+    return null
+}
+
+/** Update the URL without a server render. */
+function urlWithSlug(slug: string | null) {
+    const params = new URLSearchParams(window.location.search)
+    if (slug) params.set("slug", slug)
+    else params.delete("slug")
+    const query = params.toString()
+    return query ? `?${query}` : window.location.pathname
+}
+
 export function TestimoniesList({ testimonies }: TestimoniesListProps) {
-    const router = useRouter()
-    const searchParams = useSearchParams()
     const [selectedTestimony, setSelectedTestimony] = useState<Testimony | null>(null)
 
-    const slug = searchParams.get("slug")
-
-    useEffect(() => {
-        if (slug) {
-            const testimony = testimonies.find((t) => t.slug === slug)
-            if (testimony) {
-                setSelectedTestimony(testimony)
-            }
-        } else {
-            setSelectedTestimony(null)
-        }
-    }, [slug, testimonies])
+    const syncSlug = useCallback((slug: string | null) => {
+        setSelectedTestimony(testimonies.find((t) => t.slug === slug) ?? null)
+    }, [testimonies])
 
     useEffect(() => {
         if (selectedTestimony) {
@@ -52,16 +63,13 @@ export function TestimoniesList({ testimonies }: TestimoniesListProps) {
     }, [selectedTestimony])
 
     const handleOpen = (t: Testimony) => {
-        const params = new URLSearchParams(searchParams.toString())
-        params.set("slug", t.slug)
-        router.push(`?${params.toString()}`, { scroll: false })
+        setSelectedTestimony(t)
+        window.history.pushState(null, "", urlWithSlug(t.slug))
     }
 
     const handleClose = () => {
-        const params = new URLSearchParams(searchParams.toString())
-        params.delete("slug")
-        const query = params.toString()
-        router.push(query ? `?${query}` : "/about/testimonies", { scroll: false })
+        setSelectedTestimony(null)
+        window.history.replaceState(null, "", urlWithSlug(null))
     }
 
     const isMobile = useIsMobile()
@@ -91,6 +99,9 @@ export function TestimoniesList({ testimonies }: TestimoniesListProps) {
 
     return (
         <div className="space-y-24 py-20">
+            <Suspense fallback={null}>
+                <SlugSync onChange={syncSlug} />
+            </Suspense>
             {Object.entries(groupedBy).map(([category, items]) => (
                 <section
                     key={category}
