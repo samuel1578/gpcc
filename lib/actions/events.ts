@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { createSitemapClient } from "@/lib/supabase/sitemap"
+import { getEventBySlug as getPublicEventBySlug } from "@/lib/data/events"
 import type { Event } from "@/lib/types/database"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import type { z } from "zod"
@@ -30,79 +30,18 @@ export async function getAllEvents() {
     return data as Event[]
 }
 
-/**
- * Fetch only published events.
- * 
- * @param sitemap If true, uses a sitemap-safe client that doesn't use cookies.
- */
-export async function getPublishedEvents(sitemap = false) {
-    const supabase = sitemap ? createSitemapClient() : await createClient()
-
-    const { data, error } = await supabase
-        .from("events")
-        .select("*")
-        .eq("status", "published")
-        .order("start_date", { ascending: true })
-
-    if (error) {
-        console.error("Error fetching published events:", error)
-        return []
-    }
-
-    return data as Event[]
-}
-
-export async function getFeaturedEvents() {
-    const supabase = await createClient()
-
-    const { data, error } = await supabase
-        .from("events")
-        .select("*")
-        .eq("status", "published")
-        .eq("featured", true)
-        .order("start_date", { ascending: true })
-
-    if (error) {
-        console.error("Error fetching featured events:", error)
-        return []
-    }
-
-    return data as Event[]
-}
-
-export async function getHomepageFeaturedEvents() {
-    const supabase = await createClient()
-
-    const { data, error } = await supabase
-        .from("events")
-        .select("*")
-        .eq("status", "published")
-        .eq("is_homepage_featured", true)
-        .order("start_date", { ascending: true })
-
-    if (error) {
-        console.error("Error fetching homepage featured events:", error)
-        return []
-    }
-
-    return data as Event[]
-}
-
 export async function getEventBySlug(slug: string, admin = false) {
-    if (admin) await requireAdminAuth()
+    if (!admin) return getPublicEventBySlug(slug)
+
+    await requireAdminAuth()
 
     const supabase = await createClient()
 
-    let query = supabase
+    const { data, error } = await supabase
         .from("events")
         .select("*")
         .eq("slug", slug)
-
-    if (!admin) {
-        query = query.eq("status", "published")
-    }
-
-    const { data, error } = await query.single()
+        .single()
 
     if (error) {
         if (error.code !== 'PGRST116') {

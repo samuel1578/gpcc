@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { getEventBySlug } from "@/lib/actions/events"
+import { getEventBySlug } from "@/lib/data/events"
 import { Reveal, RevealStagger } from "@/components/motion/reveal"
 import { Calendar, MapPin, Clock, BookOpen, Sparkles, ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"

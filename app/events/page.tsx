@@ -1,7 +1,7 @@
 import { PageHero } from "@/components/layout/page-hero"
 import { ParallaxContent } from "@/components/layout/parallax-content"
 import { EventsList } from "./_components/events-list"
-import { getPublishedEvents } from "@/lib/actions/events"
+import { getPublishedEvents } from "@/lib/data/events"
 import { SITE } from "@/lib/site"
 import { Metadata } from "next"
 

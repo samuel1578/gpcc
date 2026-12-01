@@ -39,22 +39,6 @@ export async function createSermon(title: string, youtubeUrl: string) {
     return { success: true, data }
 }
 
-export async function getSermons(): Promise<Sermon[]> {
-    const supabase = await createClient()
-
-    const { data, error } = await supabase
-        .from("sermons")
-        .select("*")
-        .order("created_at", { ascending: false })
-
-    if (error) {
-        console.error("Error fetching sermons:", error)
-        return []
-    }
-
-    return (data as Sermon[]) ?? []
-}
-
 /** Admin read used by the sermons dashboard. */
 export async function getAdminSermons(): Promise<Sermon[]> {
     await requireAdminAuth()
@@ -94,29 +78,6 @@ export async function deleteSermon(id: string) {
 }
 
 const MAX_SPOTLIGHT_SERMONS = 6
-
-/**
- * Public read of all spotlighted sermons (homepage Featured Sermons).
- * Returns an array of at most 6 sermons, newest first; empty array when
- * none are selected. Never returns null.
- */
-export async function getSpotlightSermons(): Promise<Sermon[]> {
-    const supabase = await createClient()
-
-    const { data, error } = await supabase
-        .from("sermons")
-        .select("*")
-        .eq("is_spotlight", true)
-        .order("created_at", { ascending: false })
-        .limit(MAX_SPOTLIGHT_SERMONS)
-
-    if (error) {
-        console.error("Error fetching spotlight sermons:", error)
-        return []
-    }
-
-    return (data as Sermon[]) ?? []
-}
 
 /**
  * Admin mutation that independently turns a sermon's homepage Featured

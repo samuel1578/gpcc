@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { PageTransition } from "@/components/motion/page-transition"
 import { PageHero } from "@/components/layout/page-hero"
 import { SermonsSwiper } from "@/components/sermons/sermons-swiper"
-import { getSermons } from "@/lib/actions/sermons"
+import { getSermons } from "@/lib/data/sermons"
 import { SITE } from "@/lib/site"
 
 export const metadata: Metadata = {

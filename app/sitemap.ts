@@ -1,6 +1,6 @@
 import { MetadataRoute } from "next"
 import { SITE } from "@/lib/site"
-import { getPublishedEvents } from "@/lib/actions/events"
+import { getPublishedEvents } from "@/lib/data/events"
 
 export const revalidate = 3600 // Revalidate at most every hour
 
@@ -98,8 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 2. Dynamic Event Routes
     let eventRoutes: MetadataRoute.Sitemap = []
     try {
-        // Use sitemap-safe client to avoid cookie/header issues
-        const events = await getPublishedEvents(true)
+        const events = await getPublishedEvents()
 
         if (Array.isArray(events)) {
             eventRoutes = events
