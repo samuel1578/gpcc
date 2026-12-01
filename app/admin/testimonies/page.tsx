@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { Suspense } from "react"
 import Link from "next/link"
 import { Plus, Search, Filter, Eye, EyeOff, Star } from "lucide-react"
@@ -14,6 +15,8 @@ export const metadata = {
 }
 
 export default async function TestimoniesAdminPage() {
+    await requireAdminPage("/admin/testimonies")
+
     return (
         <div className="space-y-8">
             <Reveal>

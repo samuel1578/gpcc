@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { Suspense } from "react"
 import { getNewsletterSubscribers } from "@/lib/actions/newsletter"
 import { NewsletterList } from "./newsletter-list"
@@ -8,6 +9,8 @@ export const metadata = {
 }
 
 export default async function NewsletterAdminPage() {
+    await requireAdminPage("/admin/newsletter")
+
     return (
         <div className="space-y-8">
             <Reveal>

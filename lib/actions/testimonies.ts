@@ -67,6 +67,8 @@ export async function getAllTestimonials() {
 }
 
 export async function getTestimonyBySlug(slug: string, admin = false) {
+    if (admin) await requireAdminAuth()
+
     const supabase = await createClient()
 
     let query = supabase

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
+import { requireAdminAuth } from "@/lib/actions/auth"
 
 const WORKER_URL = process.env.CLOUDFLARE_WORKER_URL
 
@@ -55,6 +56,8 @@ export async function getAlbumById(id: string): Promise<Album | null> {
 }
 
 export async function createAlbum(formData: FormData): Promise<void> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) throw new Error("Worker URL not configured")
 
     const title = formData.get("title") as string
@@ -79,6 +82,8 @@ export async function createAlbum(formData: FormData): Promise<void> {
 }
 
 export async function updateAlbum(id: string, data: Partial<Album>): Promise<void> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) throw new Error("Worker URL not configured")
 
     const res = await fetch(`${WORKER_URL}/albums/${id}`, {
@@ -98,6 +103,8 @@ export async function updateAlbum(id: string, data: Partial<Album>): Promise<voi
 }
 
 export async function deleteAlbum(id: string): Promise<void> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) throw new Error("Worker URL not configured")
 
     const res = await fetch(`${WORKER_URL}/albums/${id}`, {
@@ -114,6 +121,8 @@ export async function deleteAlbum(id: string): Promise<void> {
 }
 
 export async function addImagesToAlbum(id: string, images: GalleryImage[]): Promise<void> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) throw new Error("Worker URL not configured")
 
     const res = await fetch(`${WORKER_URL}/albums/${id}/images`, {
@@ -132,6 +141,8 @@ export async function addImagesToAlbum(id: string, images: GalleryImage[]): Prom
 }
 
 export async function deleteImageFromAlbum(id: string, imageUrl: string): Promise<void> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) throw new Error("Worker URL not configured")
 
     const res = await fetch(`${WORKER_URL}/albums/${id}/images/${encodeURIComponent(imageUrl)}`, {
@@ -148,6 +159,8 @@ export async function deleteImageFromAlbum(id: string, imageUrl: string): Promis
 }
 
 export async function reorderAlbumImages(id: string, images: GalleryImage[]): Promise<void> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) throw new Error("Worker URL not configured")
 
     const res = await fetch(`${WORKER_URL}/albums/${id}`, {

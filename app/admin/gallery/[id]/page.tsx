@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
@@ -8,6 +9,7 @@ import { ImageManagement } from "@/components/admin/image-management"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
+    await requireAdminPage(`/admin/gallery/${id}`)
     const album = await getAlbumById(id)
     return {
         title: album ? `${album.title} | GPCC Admin` : "Album Not Found",
@@ -16,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function AlbumDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
+    await requireAdminPage(`/admin/gallery/${id}`)
     const album = await getAlbumById(id)
 
     if (!album) {

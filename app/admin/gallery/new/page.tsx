@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { AlbumForm } from "@/components/admin/album-form"
 import { Reveal } from "@/components/motion/reveal"
 
@@ -5,7 +6,9 @@ export const metadata = {
     title: "New Album | GPCC Admin",
 }
 
-export default function NewAlbumPage() {
+export default async function NewAlbumPage() {
+    await requireAdminPage("/admin/gallery/new")
+
     return (
         <div className="space-y-8">
             <Reveal>

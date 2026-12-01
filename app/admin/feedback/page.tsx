@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { Suspense } from "react"
 import { getFeedbackSubmissions } from "@/lib/actions/feedback"
 import { FeedbackList } from "./feedback-list"
@@ -8,6 +9,8 @@ export const metadata = {
 }
 
 export default async function FeedbackAdminPage() {
+    await requireAdminPage("/admin/feedback")
+
     return (
         <div className="space-y-8">
             <Reveal>

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { notFound } from "next/navigation"
 import { getEventById } from "@/lib/actions/events"
 import { EventForm } from "@/components/admin/event-form"
@@ -15,6 +16,7 @@ export const metadata = {
 
 export default async function EditEventPage({ params }: EditEventPageProps) {
     const { id } = await params
+    await requireAdminPage(`/admin/events/${id}/edit`)
     const event = await getEventById(id)
 
     if (!event) {

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { Suspense } from "react"
 import { getAllEvents } from "@/lib/actions/events"
 import { EventsList } from "./events-list"
@@ -8,6 +9,8 @@ export const metadata = {
 }
 
 export default async function EventsAdminPage() {
+    await requireAdminPage("/admin/events")
+
     return (
         <div className="space-y-8">
             <Reveal>

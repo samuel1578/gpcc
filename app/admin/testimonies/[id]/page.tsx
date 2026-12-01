@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { notFound } from "next/navigation"
 import { getTestimonyById } from "@/lib/actions/testimonies"
 import { TestimonyForm } from "@/components/admin/testimony-form"
@@ -11,6 +12,7 @@ interface EditTestimonyPageProps {
 
 export async function generateMetadata({ params }: EditTestimonyPageProps) {
     const { id } = await params
+    await requireAdminPage(`/admin/testimonies/${id}`)
     const testimony = await getTestimonyById(id)
 
     return {
@@ -20,6 +22,7 @@ export async function generateMetadata({ params }: EditTestimonyPageProps) {
 
 export default async function EditTestimonyPage({ params }: EditTestimonyPageProps) {
     const { id } = await params
+    await requireAdminPage(`/admin/testimonies/${id}`)
     const testimony = await getTestimonyById(id)
 
     if (!testimony) {

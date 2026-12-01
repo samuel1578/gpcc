@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { Suspense } from "react"
 import { getPledges } from "@/lib/actions/pledges"
 import { PledgeList } from "./pledge-list"
@@ -8,6 +9,8 @@ export const metadata = {
 }
 
 export default async function PledgesAdminPage() {
+    await requireAdminPage("/admin/pledges")
+
     return (
         <div className="space-y-8">
             <Reveal>

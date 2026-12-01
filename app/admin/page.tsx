@@ -1,9 +1,12 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { FileText, Calendar, ImageIcon, ArrowUpRight } from "lucide-react"
 import { Reveal, RevealStagger } from "@/components/motion/reveal"
 import { Card } from "@/components/ui/card"
 import { getTestimoniesCount } from "@/lib/actions/testimonies"
 
 export default async function AdminDashboardPage() {
+    await requireAdminPage("/admin")
+
     const testimonyCount = await getTestimoniesCount()
 
     const stats = [

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { getAdminUser } from "@/lib/auth/admin"
 
 /**
  * Reusable Auth Server Actions
@@ -18,11 +19,16 @@ export async function getCurrentUser() {
     return user
 }
 
+/**
+ * Guard for admin actions and route handlers. Requires a logged-in user whose
+ * email is in ADMIN_EMAILS. Every failure throws the same error, so callers
+ * cannot tell "not logged in" from "not an admin".
+ */
 export async function requireAdminAuth() {
-    const user = await getCurrentUser()
+    const user = await getAdminUser()
 
     if (!user) {
-        redirect("/admin/login")
+        throw new Error("Unauthorized")
     }
 
     return user

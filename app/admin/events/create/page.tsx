@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { EventForm } from "@/components/admin/event-form"
 import { Reveal } from "@/components/motion/reveal"
 
@@ -5,7 +6,9 @@ export const metadata = {
     title: "Create Event | GPCC Admin",
 }
 
-export default function CreateEventPage() {
+export default async function CreateEventPage() {
+    await requireAdminPage("/admin/events/create")
+
     return (
         <div className="space-y-8">
             <Reveal>

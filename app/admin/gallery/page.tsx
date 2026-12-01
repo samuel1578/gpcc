@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { Suspense } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -14,6 +15,8 @@ export const metadata = {
 }
 
 export default async function GalleryAdminPage() {
+    await requireAdminPage("/admin/gallery")
+
     return (
         <div className="space-y-8">
             <Reveal>

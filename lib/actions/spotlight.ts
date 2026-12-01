@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { requireAdminAuth } from "@/lib/actions/auth"
 import {
     getAlbums,
     getAlbumById,
@@ -66,6 +67,8 @@ export async function getSpotlightImages(): Promise<SpotlightImage[]> {
  * - If it exists, return its id.
  */
 export async function ensureSpotlightAlbum(): Promise<string> {
+    await requireAdminAuth()
+
     const albums = await getAlbums()
     const spotlightAlbum = albums.find(a => a.title === SPOTLIGHT_ALBUM_TITLE)
 
@@ -91,6 +94,8 @@ export async function ensureSpotlightAlbum(): Promise<string> {
  * - Call addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label, aspect }) }])
  */
 export async function addSpotlightImage(url: string, label: string, aspect: string): Promise<void> {
+    await requireAdminAuth()
+
     const albumId = await ensureSpotlightAlbum()
     await addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label, aspect }) }])
     revalidatePath("/")
@@ -104,6 +109,8 @@ export async function addSpotlightImage(url: string, label: string, aspect: stri
  * - Call reorderAlbumImages(albumId, images) with the full updated array.
  */
 export async function updateSpotlightImage(id: string, data: { label?: string; aspect?: string }): Promise<void> {
+    await requireAdminAuth()
+
     const albumId = await ensureSpotlightAlbum()
     const album = await getAlbumById(albumId)
     if (!album || !album.images) return
@@ -141,6 +148,8 @@ export async function updateSpotlightImage(id: string, data: { label?: string; a
  * - Call reorderAlbumImages(albumId, filteredImages).
  */
 export async function deleteSpotlightImage(id: string): Promise<void> {
+    await requireAdminAuth()
+
     const albumId = await ensureSpotlightAlbum()
     const album = await getAlbumById(albumId)
     if (!album || !album.images) return
@@ -157,6 +166,8 @@ export async function deleteSpotlightImage(id: string): Promise<void> {
  * - Call reorderAlbumImages(albumId, mappedImages).
  */
 export async function reorderSpotlightImages(images: SpotlightImage[]): Promise<void> {
+    await requireAdminAuth()
+
     const albumId = await ensureSpotlightAlbum()
     const mappedImages: GalleryImage[] = images.map(img => ({
         url: img.url,

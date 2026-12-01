@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { TestimonyForm } from "@/components/admin/testimony-form"
 import { Reveal } from "@/components/motion/reveal"
 
@@ -5,7 +6,9 @@ export const metadata = {
     title: "New Testimony | GPCC Admin",
 }
 
-export default function NewTestimonyPage() {
+export default async function NewTestimonyPage() {
+    await requireAdminPage("/admin/testimonies/new")
+
     return (
         <div className="space-y-8">
             <Reveal>

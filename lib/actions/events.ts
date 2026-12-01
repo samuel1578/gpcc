@@ -88,6 +88,8 @@ export async function getHomepageFeaturedEvents() {
 }
 
 export async function getEventBySlug(slug: string, admin = false) {
+    if (admin) await requireAdminAuth()
+
     const supabase = await createClient()
 
     let query = supabase

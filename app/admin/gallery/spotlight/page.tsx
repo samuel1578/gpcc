@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/auth/admin"
 import { Metadata } from "next"
 import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
@@ -11,6 +12,8 @@ export const metadata: Metadata = {
 }
 
 export default async function SpotlightPage() {
+    await requireAdminPage("/admin/gallery/spotlight")
+
     const spotlightImages = await getSpotlightImages()
 
     return (

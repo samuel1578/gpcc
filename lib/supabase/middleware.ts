@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr'
+import { isAdminEmail } from '@/lib/auth/allowlist'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest) {
@@ -43,8 +44,8 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(url)
     }
 
-    // 2. If user IS authenticated and trying to access /admin/login
-    if (user && isLoginPage) {
+    // 2. If user IS an allowlisted admin and trying to access /admin/login
+    if (user && isAdminEmail(user.email) && isLoginPage) {
         const url = request.nextUrl.clone()
         url.pathname = '/admin'
         return NextResponse.redirect(url)

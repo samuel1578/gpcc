@@ -1,6 +1,9 @@
 import { Metadata } from "next"
 import AdminLayoutClient from "./admin-layout-client"
 
+// Admin pages must never be prerendered or served from a shared cache.
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
     robots: {
         index: false,
