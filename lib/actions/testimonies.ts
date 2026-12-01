@@ -2,9 +2,10 @@
 
 import { createClient } from "@/lib/supabase/server"
 import type { Testimony } from "@/lib/types/database"
+import type { z } from "zod"
 import { revalidatePath } from "next/cache"
 import { requireAdminAuth } from "@/lib/actions/auth"
-import { testimonySchema, type TestimonyFormValues } from "@/lib/validations/testimony"
+import { testimonyPatchSchema, testimonySchema, type TestimonyFormValues } from "@/lib/validations/testimony"
 
 /**
  * Reusable backend query functions for Testimonies.
@@ -156,8 +157,13 @@ async function deleteImageFromStorage(url: string | null) {
 export async function createTestimony(values: TestimonyFormValues) {
     await requireAdminAuth()
 
+    const parsed = testimonySchema.safeParse(values)
+    if (!parsed.success) {
+        return { success: false as const, error: parsed.error.errors[0].message }
+    }
+    const validatedFields = parsed.data
+
     try {
-        const validatedFields = testimonySchema.parse(values)
         const supabase = await createClient()
 
         console.log("Creating testimony with payload:", validatedFields)
@@ -178,17 +184,24 @@ export async function createTestimony(values: TestimonyFormValues) {
         revalidatePath("/about/testimonies")
         revalidatePath("/", "layout")
 
-        return { success: true, data: data as Testimony }
+        return { success: true as const, data: data as Testimony }
     } catch (err: any) {
         console.error("Action create error:", err)
         throw err
     }
 }
 
-export async function updateTestimony(id: string, values: TestimonyFormValues | any) {
+export async function updateTestimony(id: string, values: TestimonyFormValues | z.infer<typeof testimonyPatchSchema>) {
     await requireAdminAuth()
 
     if (!id) throw new Error("Testimony ID is required")
+
+    const patch = testimonyPatchSchema.safeParse(values)
+    const parsed = patch.success ? patch : testimonySchema.safeParse(values)
+    if (!parsed.success) {
+        return { success: false as const, error: parsed.error.errors[0].message }
+    }
+    const updatePayload = parsed.data
 
     try {
         const supabase = await createClient()
@@ -199,17 +212,6 @@ export async function updateTestimony(id: string, values: TestimonyFormValues | 
             .select("cover_image_url")
             .eq("id", id)
             .single()
-
-        // If it's a full form update, validate it
-        let updatePayload = values
-        try {
-            if (values.title && values.excerpt) {
-                updatePayload = testimonySchema.parse(values)
-            }
-        } catch (e) {
-            // If validation fails, it might be a partial update (like toggle publish)
-            console.log("Partial update or validation skipped for:", Object.keys(values))
-        }
 
         console.log(`Updating testimony ${id} with payload:`, updatePayload)
 
@@ -227,7 +229,7 @@ export async function updateTestimony(id: string, values: TestimonyFormValues | 
         }
 
         // Cleanup old image if replaced
-        if (existing?.cover_image_url && updatePayload.cover_image_url && existing.cover_image_url !== updatePayload.cover_image_url) {
+        if (existing?.cover_image_url && "cover_image_url" in updatePayload && updatePayload.cover_image_url && existing.cover_image_url !== updatePayload.cover_image_url) {
             await deleteImageFromStorage(existing.cover_image_url)
         }
 
@@ -235,7 +237,7 @@ export async function updateTestimony(id: string, values: TestimonyFormValues | 
         revalidatePath("/about/testimonies")
         revalidatePath("/", "layout")
 
-        return { success: true, data: data as Testimony }
+        return { success: true as const, data: data as Testimony }
     } catch (err: any) {
         console.error("Action update error:", err)
         throw err

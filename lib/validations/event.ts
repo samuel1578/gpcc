@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-export const eventSchema = z.object({
+const eventFields = z.object({
     title: z.string().min(1, "Title is required").max(255),
     slug: z.string().min(1, "Slug is required").regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens"),
     event_type: z.enum(["week_event", "season_event"]),
@@ -23,7 +23,12 @@ export const eventSchema = z.object({
     ).default([]),
     gallery: z.array(z.string()).default([]),
     cover_image: z.string().optional().nullable(),
-}).refine((data) => {
+})
+
+/** For single-field updates such as publish and feature toggles. */
+export const eventPatchSchema = eventFields.pick({ status: true, featured: true, is_homepage_featured: true }).partial().strict()
+
+export const eventSchema = eventFields.refine((data) => {
     const start = new Date(data.start_date)
     const end = new Date(data.end_date)
     return end >= start

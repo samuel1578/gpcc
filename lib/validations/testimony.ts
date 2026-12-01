@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-export const testimonySchema = z.object({
+const testimonyFields = z.object({
     title: z.string().min(1, "Title is required").max(255),
     slug: z.string().min(1, "Slug is required").regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens"),
     person_name: z.string().max(255).optional().nullable().or(z.literal("")),
@@ -15,7 +15,12 @@ export const testimonySchema = z.object({
     is_featured: z.boolean().default(false),
     is_confidential: z.boolean().default(false),
     display_order: z.coerce.number().int().default(0),
-}).refine((data) => {
+})
+
+/** For single-field updates such as publish and feature toggles. */
+export const testimonyPatchSchema = testimonyFields.pick({ is_published: true, is_featured: true }).partial().strict()
+
+export const testimonySchema = testimonyFields.refine((data) => {
     if (!data.is_confidential && (!data.person_name || data.person_name.trim() === "")) {
         return false;
     }

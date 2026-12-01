@@ -30,7 +30,8 @@ export function EventActions({ event }: EventActionsProps) {
         try {
             setIsLoading(true)
             const newStatus = event.status === "published" ? "draft" : "published"
-            await updateEvent(event.id, { status: newStatus })
+            const result = await updateEvent(event.id, { status: newStatus })
+            if (!result.success) throw new Error(result.error)
             toast.success(newStatus === "published" ? "Event published" : "Event unpublished")
             router.refresh()
         } catch (error: any) {
@@ -44,7 +45,8 @@ export function EventActions({ event }: EventActionsProps) {
     async function onToggleFeature() {
         try {
             setIsLoading(true)
-            await updateEvent(event.id, { featured: !event.featured })
+            const result = await updateEvent(event.id, { featured: !event.featured })
+            if (!result.success) throw new Error(result.error)
             toast.success(event.featured ? "Event removed from featured" : "Event featured")
             router.refresh()
         } catch (error: any) {

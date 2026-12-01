@@ -91,10 +91,12 @@ export function TestimonyForm({ initialData }: TestimonyFormProps) {
             }
 
             if (initialData) {
-                await updateTestimony(initialData.id, payload)
+                const result = await updateTestimony(initialData.id, payload)
+                if (!result.success) throw new Error(result.error)
                 toast.success("Testimony updated successfully")
             } else {
-                await createTestimony(payload)
+                const result = await createTestimony(payload)
+                if (!result.success) throw new Error(result.error)
                 toast.success("Testimony created successfully")
             }
 

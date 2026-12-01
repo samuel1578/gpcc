@@ -82,6 +82,7 @@ export function ContactBlock() {
                       email: formData.get("email") as string,
                       feedback_type: formData.get("feedback_type") as string,
                       message: formData.get("message") as string,
+                      hp_confirm: formData.get("hp_confirm") as string,
                     }
 
                     const result = await submitFeedback(data)
@@ -95,6 +96,14 @@ export function ContactBlock() {
                   }}
                   className="relative flex flex-col gap-6"
                 >
+                  <input
+                    type="text"
+                    name="hp_confirm"
+                    className="sr-only"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">
                       Get in touch

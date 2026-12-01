@@ -109,10 +109,12 @@ export function EventForm({ initialData }: EventFormProps) {
         setIsLoading(true)
         try {
             if (initialData) {
-                await updateEvent(initialData.id, values)
+                const result = await updateEvent(initialData.id, values)
+                if (!result.success) throw new Error(result.error)
                 toast.success("Event updated successfully")
             } else {
-                await createEvent(values)
+                const result = await createEvent(values)
+                if (!result.success) throw new Error(result.error)
                 toast.success("Event created successfully")
             }
 

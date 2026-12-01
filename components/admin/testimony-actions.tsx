@@ -29,13 +29,12 @@ export function TestimonyActions({ testimony }: TestimonyActionsProps) {
     async function onTogglePublish() {
         try {
             setIsLoading(true)
-            const { created_at, id, ...rest } = testimony
             const payload = {
-                ...rest,
                 is_published: !testimony.is_published
             }
 
-            await updateTestimony(testimony.id, payload)
+            const result = await updateTestimony(testimony.id, payload)
+            if (!result.success) throw new Error(result.error)
             toast.success(testimony.is_published ? "Testimony unpublished" : "Testimony published")
             router.refresh()
         } catch (error: any) {
@@ -49,13 +48,12 @@ export function TestimonyActions({ testimony }: TestimonyActionsProps) {
     async function onToggleFeature() {
         try {
             setIsLoading(true)
-            const { created_at, id, ...rest } = testimony
             const payload = {
-                ...rest,
                 is_featured: !testimony.is_featured
             }
 
-            await updateTestimony(testimony.id, payload)
+            const result = await updateTestimony(testimony.id, payload)
+            if (!result.success) throw new Error(result.error)
             toast.success(testimony.is_featured ? "Testimony removed from homepage" : "Testimony featured on homepage")
             router.refresh()
         } catch (error: any) {

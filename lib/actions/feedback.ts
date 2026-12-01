@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { requireAdminAuth } from "@/lib/actions/auth"
+import { feedbackSchema } from "@/lib/validations/feedback"
 import type { FeedbackSubmission } from "@/lib/types/database"
 
 export interface FeedbackResponse {
@@ -15,33 +16,38 @@ export async function submitFeedback(
         email: string
         feedback_type: string
         message: string
+        hp_confirm?: string
     }
 ): Promise<FeedbackResponse> {
+    const success: FeedbackResponse = {
+        success: true,
+        message: "Thank you for reaching out. A member of our pastoral team will be in touch within 48 hours.",
+    }
+
+    // Honeypot: people never see this field. Report success so bots don't adapt.
+    if (formData?.hp_confirm) return success
+
+    const parsed = feedbackSchema.safeParse(formData)
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.errors[0].message }
+    }
+
     const supabase = await createClient()
 
     const { error } = await supabase
         .from("feedback_submissions")
-        .insert({
-            name: formData.name,
-            email: formData.email,
-            feedback_type: formData.feedback_type,
-            message: formData.message,
-        })
-
-    console.log("Supabase Insert Result - Error:", JSON.stringify(error, null, 2))
+        .insert(parsed.data)
 
     if (error) {
-        console.error("Feedback submission error detail:", error)
+        // Only the code: messages and details can echo the submitted values.
+        console.error("Feedback submission failed:", error.code)
         return {
             success: false,
-            message: `Submission failed: ${error.message} (${error.code})`,
+            message: "Something went wrong. Please try again.",
         }
     }
 
-    return {
-        success: true,
-        message: "Thank you for reaching out. A member of our pastoral team will be in touch within 48 hours.",
-    }
+    return success
 }
 
 export async function getFeedbackSubmissions(): Promise<FeedbackSubmission[]> {

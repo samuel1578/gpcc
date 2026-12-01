@@ -4,8 +4,9 @@ import { createClient } from "@/lib/supabase/server"
 import { createSitemapClient } from "@/lib/supabase/sitemap"
 import type { Event } from "@/lib/types/database"
 import { requireAdminAuth } from "@/lib/actions/auth"
+import type { z } from "zod"
 import { revalidatePath } from "next/cache"
-import { eventSchema, type EventFormValues } from "@/lib/validations/event"
+import { eventPatchSchema, eventSchema, type EventFormValues } from "@/lib/validations/event"
 
 /**
  * Reusable backend query functions for Events.
@@ -177,8 +178,13 @@ async function deleteImageFromStorage(url: string | null) {
 export async function createEvent(values: EventFormValues) {
     await requireAdminAuth()
 
+    const parsed = eventSchema.safeParse(values)
+    if (!parsed.success) {
+        return { success: false as const, error: parsed.error.errors[0].message }
+    }
+    const validatedFields = parsed.data
+
     try {
-        const validatedFields = eventSchema.parse(values)
         const supabase = await createClient()
 
         console.log("Creating event with payload:", validatedFields)
@@ -199,17 +205,24 @@ export async function createEvent(values: EventFormValues) {
         revalidatePath("/events")
         revalidatePath("/", "layout")
 
-        return { success: true, data: data as Event }
+        return { success: true as const, data: data as Event }
     } catch (err: any) {
         console.error("Action createEvent error:", err)
         throw err
     }
 }
 
-export async function updateEvent(id: string, values: EventFormValues | any) {
+export async function updateEvent(id: string, values: EventFormValues | z.infer<typeof eventPatchSchema>) {
     await requireAdminAuth()
 
     if (!id) throw new Error("Event ID is required")
+
+    const patch = eventPatchSchema.safeParse(values)
+    const parsed = patch.success ? patch : eventSchema.safeParse(values)
+    if (!parsed.success) {
+        return { success: false as const, error: parsed.error.errors[0].message }
+    }
+    const updatePayload = parsed.data
 
     try {
         const supabase = await createClient()
@@ -220,17 +233,6 @@ export async function updateEvent(id: string, values: EventFormValues | any) {
             .select("cover_image")
             .eq("id", id)
             .single()
-
-        // If it's a full form update, validate it
-        let updatePayload = values
-        try {
-            if (values.title && values.short_description) {
-                updatePayload = eventSchema.parse(values)
-            }
-        } catch (e) {
-            // If validation fails, it might be a partial update (like toggling status)
-            console.log("Partial update or validation skipped for:", Object.keys(values))
-        }
 
         console.log(`Updating event ${id} with payload:`, updatePayload)
 
@@ -248,7 +250,7 @@ export async function updateEvent(id: string, values: EventFormValues | any) {
         }
 
         // Cleanup old image if replaced
-        if (existing?.cover_image && updatePayload.cover_image && existing.cover_image !== updatePayload.cover_image) {
+        if (existing?.cover_image && "cover_image" in updatePayload && updatePayload.cover_image && existing.cover_image !== updatePayload.cover_image) {
             await deleteImageFromStorage(existing.cover_image)
         }
 
@@ -256,7 +258,7 @@ export async function updateEvent(id: string, values: EventFormValues | any) {
         revalidatePath("/events")
         revalidatePath("/", "layout")
 
-        return { success: true, data: data as Event }
+        return { success: true as const, data: data as Event }
     } catch (err: any) {
         console.error("Action updateEvent error:", err)
         throw err

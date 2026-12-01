@@ -77,7 +77,15 @@ export function ConnectSection() {
                   <p className="mt-2 text-sm text-ink-muted">
                     Devotionals, sermons, and event reminders — straight to your inbox.
                   </p>
-                  <form action={formAction} className="mt-5 flex flex-col gap-3 sm:flex-row [@media(min-width:1537px)]:flex-row [@media(min-width:1537px)]:items-center">
+                  <form action={formAction} className="relative mt-5 flex flex-col gap-3 sm:flex-row [@media(min-width:1537px)]:flex-row [@media(min-width:1537px)]:items-center">
+                    <input
+                      type="text"
+                      name="hp_confirm"
+                      className="sr-only"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                      autoComplete="off"
+                    />
                     <label className="relative flex-1">
                       <span className="sr-only">Email</span>
                       <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />

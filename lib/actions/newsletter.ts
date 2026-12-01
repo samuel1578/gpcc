@@ -14,6 +14,11 @@ export async function subscribeToNewsletter(
     _prevState: NewsletterResponse | null,
     formData: FormData,
 ): Promise<NewsletterResponse> {
+    // Honeypot: people never see this field. Report success so bots don't adapt.
+    if (formData.get("hp_confirm")) {
+        return { success: true, message: "Successfully subscribed to our newsletter." }
+    }
+
     const email = formData.get("email")
 
     // Validate
