@@ -1,4 +1,4 @@
-import { getAlbums } from "@/lib/actions/gallery"
+import { getAlbums } from "@/lib/data/gallery"
 import { GalleryGridClient } from "./gallery-grid-client"
 
 export async function GalleryGrid() {

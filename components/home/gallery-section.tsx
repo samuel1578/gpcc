@@ -1,4 +1,4 @@
-import { getSpotlightImages } from "@/lib/actions/spotlight"
+import { getSpotlightImages } from "@/lib/data/gallery"
 import { GallerySectionClient } from "./gallery-section-client"
 
 export async function GallerySection() {

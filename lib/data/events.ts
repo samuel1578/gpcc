@@ -10,10 +10,8 @@ export async function getPublishedEvents() {
         .eq("status", "published")
         .order("start_date", { ascending: true })
 
-    if (error) {
-        console.error("Error fetching published events:", error)
-        return []
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load published events: ${error.code}`)
 
     return data as Event[]
 }
@@ -28,10 +26,8 @@ export async function getFeaturedEvents() {
         .eq("featured", true)
         .order("start_date", { ascending: true })
 
-    if (error) {
-        console.error("Error fetching featured events:", error)
-        return []
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load featured events: ${error.code}`)
 
     return data as Event[]
 }
@@ -46,10 +42,8 @@ export async function getHomepageFeaturedEvents() {
         .eq("is_homepage_featured", true)
         .order("start_date", { ascending: true })
 
-    if (error) {
-        console.error("Error fetching homepage featured events:", error)
-        return []
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load homepage featured events: ${error.code}`)
 
     return data as Event[]
 }
@@ -64,10 +58,8 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
         .eq("status", "published")
         .maybeSingle()
 
-    if (error) {
-        console.error("Error fetching event by slug:", error)
-        return null
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load event by slug: ${error.code}`)
 
     return data as Event | null
 }

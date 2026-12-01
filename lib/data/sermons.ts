@@ -11,10 +11,8 @@ export async function getSermons(): Promise<Sermon[]> {
         .select("*")
         .order("created_at", { ascending: false })
 
-    if (error) {
-        console.error("Error fetching sermons:", error)
-        return []
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load sermons: ${error.code}`)
 
     return (data as Sermon[]) ?? []
 }
@@ -34,10 +32,8 @@ export async function getSpotlightSermons(): Promise<Sermon[]> {
         .order("created_at", { ascending: false })
         .limit(MAX_SPOTLIGHT_SERMONS)
 
-    if (error) {
-        console.error("Error fetching spotlight sermons:", error)
-        return []
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load spotlight sermons: ${error.code}`)
 
     return (data as Sermon[]) ?? []
 }

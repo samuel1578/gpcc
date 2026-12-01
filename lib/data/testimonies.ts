@@ -16,10 +16,8 @@ export async function getPublishedTestimonials() {
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: false })
 
-    if (error) {
-        console.error("Error fetching published testimonials:", error)
-        return []
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load published testimonials: ${error.code}`)
 
     return (data as Testimony[]).map(hideConfidentialName)
 }
@@ -36,10 +34,8 @@ export async function getFeaturedTestimonials() {
         .order("created_at", { ascending: false })
         .limit(4)
 
-    if (error) {
-        console.error("Error fetching featured testimonials:", error)
-        return []
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load featured testimonials: ${error.code}`)
 
     return (data as Testimony[]).map(hideConfidentialName)
 }
@@ -54,10 +50,8 @@ export async function getTestimonyBySlug(slug: string): Promise<Testimony | null
         .eq("is_published", true)
         .maybeSingle()
 
-    if (error) {
-        console.error("Error fetching testimony by slug:", error)
-        return null
-    }
+    // Throw so ISR keeps serving the last good page.
+    if (error) throw new Error(`Failed to load testimony by slug: ${error.code}`)
 
     return data ? hideConfidentialName(data as Testimony) : null
 }

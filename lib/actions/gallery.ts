@@ -21,14 +21,17 @@ export type Album = {
     images: GalleryImage[]
 }
 
+// Admin reads are uncached: spotlight mutations read, modify and write back.
 export async function getAlbums(): Promise<Album[]> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) return []
     try {
         const res = await fetch(`${WORKER_URL}/albums`, {
             headers: {
                 "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
             },
-            next: { revalidate: 3600, tags: ['gallery'] }
+            cache: "no-store"
         })
         if (!res.ok) return []
         return res.json()
@@ -39,13 +42,15 @@ export async function getAlbums(): Promise<Album[]> {
 }
 
 export async function getAlbumById(id: string): Promise<Album | null> {
+    await requireAdminAuth()
+
     if (!WORKER_URL) return null
     try {
         const res = await fetch(`${WORKER_URL}/albums/${id}`, {
             headers: {
                 "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
             },
-            next: { revalidate: 3600, tags: [`album-${id}`] }
+            cache: "no-store"
         })
         if (!res.ok) return null
         return res.json()

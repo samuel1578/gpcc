@@ -96,43 +96,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]
 
     // 2. Dynamic Event Routes
-    let eventRoutes: MetadataRoute.Sitemap = []
-    try {
-        const events = await getPublishedEvents()
+    // Errors propagate so ISR keeps the last good sitemap.
+    const events = await getPublishedEvents()
+    const eventRoutes: MetadataRoute.Sitemap = events
+        .filter((event) => typeof event.slug === "string" && event.slug.trim() !== "")
+        .map((event) => {
+            const lastModified = new Date(event.updated_at || event.created_at)
 
-        if (Array.isArray(events)) {
-            eventRoutes = events
-                .filter(event => {
-                    // Defensive validation: Published status, non-empty slug
-                    return event &&
-                        event.status === "published" &&
-                        typeof event.slug === "string" &&
-                        event.slug.trim() !== ""
-                })
-                .map((event) => {
-                    // Safe date parsing
-                    let lastModified: Date | undefined = undefined
-                    const dateStr = event.updated_at || event.created_at
-
-                    if (dateStr) {
-                        const parsedDate = new Date(dateStr)
-                        if (!isNaN(parsedDate.getTime())) {
-                            lastModified = parsedDate
-                        }
-                    }
-
-                    return {
-                        url: `${baseUrl}/events/${event.slug}`,
-                        ...(lastModified ? { lastModified } : {}),
-                        changeFrequency: "weekly",
-                        priority: 0.6,
-                    }
-                })
-        }
-    } catch (error) {
-        // Fail gracefully: log the error and return static routes only
-        console.error("Sitemap Generation Error (Events):", error)
-    }
+            return {
+                url: `${baseUrl}/events/${event.slug}`,
+                ...(isNaN(lastModified.getTime()) ? {} : { lastModified }),
+                changeFrequency: "weekly",
+                priority: 0.6,
+            }
+        })
 
     return [...staticRoutes, ...eventRoutes]
 }

@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import {
     getAlbums,
@@ -19,8 +20,6 @@ export type SpotlightImage = {
     order: number
 }
 
-const SPOTLIGHT_ALBUM_TITLE = "__homepage_spotlight__"
-
 /**
  * 1. getSpotlightImages(): SpotlightImage[]
  * - Call getAlbums(), find the album with title === SPOTLIGHT_ALBUM_TITLE.
@@ -29,6 +28,8 @@ const SPOTLIGHT_ALBUM_TITLE = "__homepage_spotlight__"
  * - Each GalleryImage's `caption` field stores a JSON string: JSON.stringify({ label, aspect }).
  */
 export async function getSpotlightImages(): Promise<SpotlightImage[]> {
+    await requireAdminAuth()
+
     const albums = await getAlbums()
     const spotlightAlbum = albums.find(a => a.title === SPOTLIGHT_ALBUM_TITLE)
 
@@ -38,26 +39,7 @@ export async function getSpotlightImages(): Promise<SpotlightImage[]> {
     const album = await getAlbumById(spotlightAlbum.id)
     if (!album || !album.images) return []
 
-    return album.images.map((img, index) => {
-        let label = ""
-        let aspect = "4/3"
-        try {
-            if (img.caption) {
-                const data = JSON.parse(img.caption)
-                label = data.label || ""
-                aspect = data.aspect || "4/3"
-            }
-        } catch (e) {
-            // Fallback for legacy/malformed
-        }
-        return {
-            id: img.url,
-            url: img.url,
-            label,
-            aspect,
-            order: index
-        }
-    })
+    return toSpotlightImages(album)
 }
 
 /**
