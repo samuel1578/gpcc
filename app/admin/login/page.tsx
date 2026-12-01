@@ -4,6 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/browser"
+import { safeAdminNext } from "@/lib/auth/safe-next"
 import { Loader2, Lock, Mail } from "lucide-react"
 import { SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
@@ -20,7 +21,7 @@ export default function AdminLoginPage() {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
 
-    const next = searchParams.get("next") || "/admin"
+    const next = safeAdminNext(searchParams.get("next"))
 
     async function onSubmit(e: React.FormEvent) {
         e.preventDefault()
