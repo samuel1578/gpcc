@@ -37,10 +37,7 @@ export function AlbumSettingsForm({ album }: AlbumSettingsFormProps) {
         if (!file) return
         setIsUploading(true)
         try {
-            const publicUrl = await uploadToR2(
-                `gallery/covers/${Date.now()}-${file.name}`,
-                file
-            )
+            const publicUrl = await uploadToR2("covers", file)
             setCoverUrl(publicUrl)
             setCoverPreview(publicUrl)
             toast.success("Cover image uploaded")

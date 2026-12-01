@@ -75,10 +75,7 @@ export function ImageManagement({ album }: ImageManagementProps) {
             for (let i = 0; i < files.length; i++) {
                 const file = files[i]
                 setUploadProgress(`${i + 1} of ${files.length}`)
-                const publicUrl = await uploadToR2(
-                    `gallery/${album.id}/${Date.now()}-${file.name}`,
-                    file
-                )
+                const publicUrl = await uploadToR2(album.id, file)
                 uploaded.push({ url: publicUrl, caption: file.name.replace(/\.[^/.]+$/, "") })
             }
             await addImagesToAlbum(album.id, uploaded)

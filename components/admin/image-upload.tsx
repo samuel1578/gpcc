@@ -3,6 +3,7 @@
 import { useState, useRef } from "react"
 import Image from "next/image"
 import { createClient } from "@/lib/supabase/browser"
+import { IMAGE_EXTENSIONS, getVerifiedImageType } from "@/lib/image-validation"
 import { Loader2, Upload, X, ImageIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
@@ -32,11 +33,10 @@ export function ImageUpload({
         if (!file) return
 
         // Validation
-        const isImage = file.type.startsWith("image/")
-        const isAcceptedType = ["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)
+        const imageType = await getVerifiedImageType(file)
         const isLt2M = file.size / 1024 / 1024 < 2
 
-        if (!isImage || !isAcceptedType) {
+        if (!imageType) {
             toast.error("Invalid file type", {
                 description: "Please upload a JPG, PNG, or WebP image."
             })
@@ -53,7 +53,7 @@ export function ImageUpload({
         try {
             setIsUploading(true)
 
-            const fileExt = file.name.split(".").pop()
+            const fileExt = IMAGE_EXTENSIONS[imageType]
             const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`
             const filePath = folder ? `${folder}/${fileName}` : fileName
 
