@@ -12,6 +12,11 @@ import { testimonyPatchSchema, testimonySchema, type TestimonyFormValues } from 
  * All functions use the server-side Supabase client.
  */
 
+/** Public reads must never send a confidential person's name to the browser. */
+function hideConfidentialName(testimony: Testimony): Testimony {
+    return testimony.is_confidential ? { ...testimony, person_name: null } : testimony
+}
+
 export async function getPublishedTestimonials() {
     const supabase = await createClient()
 
@@ -27,7 +32,7 @@ export async function getPublishedTestimonials() {
         return []
     }
 
-    return data as Testimony[]
+    return (data as Testimony[]).map(hideConfidentialName)
 }
 
 export async function getFeaturedTestimonials() {
@@ -47,7 +52,7 @@ export async function getFeaturedTestimonials() {
         return []
     }
 
-    return data as Testimony[]
+    return (data as Testimony[]).map(hideConfidentialName)
 }
 
 export async function getAllTestimonials() {
@@ -90,7 +95,7 @@ export async function getTestimonyBySlug(slug: string, admin = false) {
         return null
     }
 
-    return data as Testimony
+    return admin ? (data as Testimony) : hideConfidentialName(data as Testimony)
 }
 
 export async function getTestimonyById(id: string) {
