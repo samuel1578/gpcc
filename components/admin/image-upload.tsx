@@ -17,6 +17,25 @@ interface ImageUploadProps {
     folder?: string
 }
 
+const MAX_BUCKET_BYTES = 2_000_000
+
+/** Turn Storage's size and type rejections into a clear message. */
+function uploadErrorMessage(error: any): string {
+    const status = Number(error?.status ?? error?.statusCode)
+    const text = String(error?.message ?? "").toLowerCase()
+
+    if (status === 413 || text.includes("exceeded") || text.includes("too large")) {
+        return "Image must be smaller than 2MB."
+    }
+    if (status === 415 || text.includes("mime")) {
+        return "Please upload a JPG, PNG, or WebP image."
+    }
+    if (status === 401 || status === 403) {
+        return "You don't have permission to upload images."
+    }
+    return "Something went wrong. Please try again."
+}
+
 export function ImageUpload({
     value,
     onChange,
@@ -34,7 +53,8 @@ export function ImageUpload({
 
         // Validation
         const imageType = await getVerifiedImageType(file)
-        const isLt2M = file.size / 1024 / 1024 < 2
+        // Matches the bucket's file_size_limit; 2,000,000 is safe whether it was set as 2 MB or 2 MiB.
+        const isLt2M = file.size <= MAX_BUCKET_BYTES
 
         if (!imageType) {
             toast.error("Invalid file type", {
@@ -73,7 +93,7 @@ export function ImageUpload({
             toast.success("Image uploaded successfully")
         } catch (error: any) {
             toast.error("Upload failed", {
-                description: error.message
+                description: uploadErrorMessage(error)
             })
         } finally {
             setIsUploading(false)
