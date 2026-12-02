@@ -30,7 +30,6 @@ export function GallerySectionClient({ images }: { images: SpotlightImage[] }) {
                             pageKey="home"
                             as="h2"
                             className="mt-1 font-display font-semibold text-ink leading-tight"
-                            style={{ fontSize: "clamp(1.3rem, 4vw, 1.8rem)" }}
                         >
                             A life shared, a faith lived.
                         </EditableText>

@@ -3,7 +3,7 @@
 import React from "react"
 
 interface ParallaxContentProps {
-    children: React.ReactNode
+    children?: React.ReactNode
 }
 
 /**
