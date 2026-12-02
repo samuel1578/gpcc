@@ -23,7 +23,7 @@ export async function getAllTestimonials() {
         .order("created_at", { ascending: false })
 
     if (error) {
-        console.error("Error fetching all testimonials:", error)
+        console.error("Error fetching all testimonials:", error.code, error.message)
         return []
     }
 
@@ -45,7 +45,7 @@ export async function getTestimonyBySlug(slug: string, admin = false) {
 
     if (error) {
         if (error.code !== 'PGRST116') {
-            console.error(`Error fetching testimony with slug ${slug}:`, error)
+            console.error(`Error fetching testimony with slug ${slug}:`, error.code, error.message)
         }
         return null
     }
@@ -64,7 +64,7 @@ export async function getTestimonyById(id: string) {
         .single()
 
     if (error) {
-        console.error(`Error fetching testimony with ID ${id}:`, error)
+        console.error(`Error fetching testimony with ID ${id}:`, error.code, error.message)
         return null
     }
 
@@ -83,7 +83,7 @@ export async function getTestimoniesCount() {
         .select("*", { count: "exact", head: true })
 
     if (error) {
-        console.error("Error getting testimonies count:", error)
+        console.error("Error getting testimonies count:", error.code, error.message)
         return 0
     }
 
@@ -110,7 +110,7 @@ async function deleteImageFromStorage(url: string | null) {
                 .remove([fileName])
         }
     } catch (error) {
-        console.error("Storage cleanup failed:", error)
+        console.error("Storage cleanup failed:", (error as Error)?.message)
     }
 }
 
@@ -126,7 +126,6 @@ export async function createTestimony(values: TestimonyFormValues) {
     try {
         const supabase = await createClient()
 
-        console.log("Creating testimony with payload:", validatedFields)
 
         const { data, error } = await supabase
             .from("testimonies")
@@ -135,7 +134,7 @@ export async function createTestimony(values: TestimonyFormValues) {
             .single()
 
         if (error) {
-            console.error("Supabase create error:", error)
+            console.error("Supabase create error:", error.code, error.message)
             if (error.code === '23505') throw new Error("A testimony with this slug already exists.")
             throw new Error(error.message)
         }
@@ -144,7 +143,7 @@ export async function createTestimony(values: TestimonyFormValues) {
 
         return { success: true as const, data: data as Testimony }
     } catch (err: any) {
-        console.error("Action create error:", err)
+        console.error("Action create error:", err?.message)
         throw err
     }
 }
@@ -171,7 +170,7 @@ export async function updateTestimony(id: string, values: TestimonyFormValues | 
             .eq("id", id)
             .single()
 
-        console.log(`Updating testimony ${id} with payload:`, updatePayload)
+        console.log("updateTestimony: id", id)
 
         const { data, error } = await supabase
             .from("testimonies")
@@ -181,7 +180,7 @@ export async function updateTestimony(id: string, values: TestimonyFormValues | 
             .single()
 
         if (error) {
-            console.error("Supabase update error:", error)
+            console.error("Supabase update error:", error.code, error.message)
             if (error.code === '23505') throw new Error("A testimony with this slug already exists.")
             throw new Error(error.message)
         }
@@ -195,7 +194,7 @@ export async function updateTestimony(id: string, values: TestimonyFormValues | 
 
         return { success: true as const, data: data as Testimony }
     } catch (err: any) {
-        console.error("Action update error:", err)
+        console.error("Action update error:", err?.message)
         throw err
     }
 }
@@ -218,7 +217,7 @@ export async function deleteTestimony(id: string) {
         .eq("id", id)
 
     if (error) {
-        console.error("Supabase delete error:", error)
+        console.error("Supabase delete error:", error.code, error.message)
         throw new Error(error.message)
     }
 

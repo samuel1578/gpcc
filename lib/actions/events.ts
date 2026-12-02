@@ -23,7 +23,7 @@ export async function getAllEvents() {
         .order("start_date", { ascending: false })
 
     if (error) {
-        console.error("Error fetching all events:", error)
+        console.error("Error fetching all events:", error.code, error.message)
         return []
     }
 
@@ -45,7 +45,7 @@ export async function getEventBySlug(slug: string, admin = false) {
 
     if (error) {
         if (error.code !== 'PGRST116') {
-            console.error(`Error fetching event with slug ${slug}:`, error)
+            console.error(`Error fetching event with slug ${slug}:`, error.code, error.message)
         }
         return null
     }
@@ -64,7 +64,7 @@ export async function getEventById(id: string) {
         .single()
 
     if (error) {
-        console.error(`Error fetching event with ID ${id}:`, error)
+        console.error(`Error fetching event with ID ${id}:`, error.code, error.message)
         return null
     }
 
@@ -83,7 +83,7 @@ export async function getEventsCount() {
         .select("*", { count: "exact", head: true })
 
     if (error) {
-        console.error("Error getting events count:", error)
+        console.error("Error getting events count:", error.code, error.message)
         return 0
     }
 
@@ -110,7 +110,7 @@ async function deleteImageFromStorage(url: string | null) {
                 .remove([`events/posters/${fileName}`])
         }
     } catch (error) {
-        console.error("Storage cleanup failed:", error)
+        console.error("Storage cleanup failed:", (error as Error)?.message)
     }
 }
 
@@ -126,7 +126,6 @@ export async function createEvent(values: EventFormValues) {
     try {
         const supabase = await createClient()
 
-        console.log("Creating event with payload:", validatedFields)
 
         const { data, error } = await supabase
             .from("events")
@@ -135,7 +134,7 @@ export async function createEvent(values: EventFormValues) {
             .single()
 
         if (error) {
-            console.error("Supabase event create error:", error)
+            console.error("Supabase event create error:", error.code, error.message)
             if (error.code === '23505') throw new Error("An event with this slug already exists.")
             throw new Error(error.message)
         }
@@ -144,7 +143,7 @@ export async function createEvent(values: EventFormValues) {
 
         return { success: true as const, data: data as Event }
     } catch (err: any) {
-        console.error("Action createEvent error:", err)
+        console.error("Action createEvent error:", err?.message)
         throw err
     }
 }
@@ -171,7 +170,7 @@ export async function updateEvent(id: string, values: EventFormValues | z.infer<
             .eq("id", id)
             .single()
 
-        console.log(`Updating event ${id} with payload:`, updatePayload)
+        console.log("updateEvent: id", id)
 
         const { data, error } = await supabase
             .from("events")
@@ -181,7 +180,7 @@ export async function updateEvent(id: string, values: EventFormValues | z.infer<
             .single()
 
         if (error) {
-            console.error("Supabase event update error:", error)
+            console.error("Supabase event update error:", error.code, error.message)
             if (error.code === '23505') throw new Error("An event with this slug already exists.")
             throw new Error(error.message)
         }
@@ -195,7 +194,7 @@ export async function updateEvent(id: string, values: EventFormValues | z.infer<
 
         return { success: true as const, data: data as Event }
     } catch (err: any) {
-        console.error("Action updateEvent error:", err)
+        console.error("Action updateEvent error:", err?.message)
         throw err
     }
 }
@@ -221,7 +220,7 @@ export async function deleteEvent(id: string) {
             .eq("id", id)
 
         if (error) {
-            console.error("Supabase event delete error:", error)
+            console.error("Supabase event delete error:", error.code, error.message)
             throw new Error(error.message)
         }
 
@@ -233,7 +232,7 @@ export async function deleteEvent(id: string) {
 
         return { success: true }
     } catch (err: any) {
-        console.error("Action deleteEvent error:", err)
+        console.error("Action deleteEvent error:", err?.message)
         throw err
     }
 }

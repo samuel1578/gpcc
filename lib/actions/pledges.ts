@@ -48,7 +48,7 @@ export async function getPledges(): Promise<Pledge[]> {
         .order("created_at", { ascending: false })
 
     if (error) {
-        console.error("Error fetching pledges:", error)
+        console.error("Error fetching pledges:", error.code, error.message)
         return []
     }
 
@@ -68,7 +68,7 @@ export async function updatePledgeStatus(
         .eq("id", id)
 
     if (error) {
-        console.error("Error updating pledge status:", error)
+        console.error("Error updating pledge status:", error.code, error.message)
         return { success: false, message: "Failed to update status." }
     }
 

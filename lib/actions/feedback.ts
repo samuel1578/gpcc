@@ -60,7 +60,7 @@ export async function getFeedbackSubmissions(): Promise<FeedbackSubmission[]> {
         .order("created_at", { ascending: false })
 
     if (error) {
-        console.error("Error fetching feedback submissions:", error)
+        console.error("Error fetching feedback submissions:", error.code, error.message)
         return []
     }
 

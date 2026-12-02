@@ -29,7 +29,7 @@ export async function createSermon(title: string, youtubeUrl: string) {
         .single()
 
     if (error) {
-        console.error("Supabase create sermon error:", error)
+        console.error("Supabase create sermon error:", error.code, error.message)
         throw new Error(error.message)
     }
 
@@ -49,7 +49,7 @@ export async function getAdminSermons(): Promise<Sermon[]> {
         .order("created_at", { ascending: false })
 
     if (error) {
-        console.error("Error fetching sermons:", error)
+        console.error("Error fetching sermons:", error.code, error.message)
         return []
     }
 
@@ -66,7 +66,7 @@ export async function deleteSermon(id: string) {
         .eq("id", id)
 
     if (error) {
-        console.error("Supabase delete sermon error:", error)
+        console.error("Supabase delete sermon error:", error.code, error.message)
         throw new Error(error.message)
     }
 
@@ -97,7 +97,7 @@ export async function setSermonSpotlight(id: string, enabled: boolean) {
         .maybeSingle()
 
     if (fetchError) {
-        console.error("Supabase fetch spotlight target error:", fetchError)
+        console.error("Supabase fetch spotlight target error:", fetchError.code, fetchError.message)
         throw new Error(fetchError.message)
     }
 
@@ -119,7 +119,7 @@ export async function setSermonSpotlight(id: string, enabled: boolean) {
             .eq("is_spotlight", true)
 
         if (countError) {
-            console.error("Supabase count spotlight error:", countError)
+            console.error("Supabase count spotlight error:", countError.code, countError.message)
             throw new Error(countError.message)
         }
 
@@ -137,7 +137,7 @@ export async function setSermonSpotlight(id: string, enabled: boolean) {
         .single()
 
     if (updateError) {
-        console.error("Supabase set sermon spotlight error:", updateError)
+        console.error("Supabase set sermon spotlight error:", updateError.code, updateError.message)
         throw new Error(updateError.message)
     }
 

@@ -46,7 +46,7 @@ export async function subscribeToNewsletter(
             }
         }
 
-        console.error("Newsletter subscription error:", error)
+        console.error("Newsletter subscription error:", error.code, error.message)
         return {
             success: false,
             message: "Something went wrong. Please try again.",
@@ -69,7 +69,7 @@ export async function getNewsletterSubscribers(): Promise<NewsletterSubscriber[]
         .order("created_at", { ascending: false })
 
     if (error) {
-        console.error("Error fetching newsletter subscribers:", error)
+        console.error("Error fetching newsletter subscribers:", error.code, error.message)
         return []
     }
 
