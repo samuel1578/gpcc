@@ -8,7 +8,7 @@ import { ease } from "@/lib/motion"
 import { PillButton } from "@/components/ui/pill-button"
 import { cn } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { createClient } from "@/lib/supabase/browser"
+import { submitPledge } from "@/lib/actions/pledges"
 
 interface PledgeFormState {
     fullName: string
@@ -78,22 +78,20 @@ export function PledgeModal({ onClose }: { onClose: () => void }) {
         setSubmitting(true)
         setSubmitError(null)
 
-        const supabase = createClient()
-        const { error } = await supabase.from("pledges").insert({
+        const formData = new FormData(e.currentTarget as HTMLFormElement)
+        const result = await submitPledge({
             full_name: form.fullName.trim(),
             email: form.email.trim(),
             phone: form.phone.trim(),
             amount: Number(form.amount),
-            note: form.note.trim() || null,
+            note: form.note.trim(),
+            hp_confirm: (formData.get("hp_confirm") as string | null) ?? "",
         })
 
         setSubmitting(false)
 
-        if (error) {
-            console.error("Pledge submission failed:", error)
-            setSubmitError(
-                "Something went wrong submitting your pledge. Please try again, or contact us directly."
-            )
+        if (!result.success) {
+            setSubmitError(result.message)
             return
         }
 
@@ -169,7 +167,7 @@ export function PledgeModal({ onClose }: { onClose: () => void }) {
                                     Share your details and pledge amount below. Our Welfare Team
                                     will reach out to guide you on how to complete your pledge.
                                 </p>
-                                <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+                                <form onSubmit={handleSubmit} className="relative mt-8 space-y-5">
                                     <div>
                                         <label className="block text-xs font-medium uppercase tracking-wider text-ink-muted mb-1.5">
                                             Full name
@@ -260,6 +258,14 @@ export function PledgeModal({ onClose }: { onClose: () => void }) {
                                     >
                                         {submitting ? "Submitting..." : "Submit Pledge"}
                                     </PillButton>
+                                    <input
+                                        type="text"
+                                        name="hp_confirm"
+                                        className="sr-only"
+                                        aria-hidden="true"
+                                        tabIndex={-1}
+                                        autoComplete="off"
+                                    />
                                 </form>
                             </>
                         )}
