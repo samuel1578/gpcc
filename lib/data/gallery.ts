@@ -1,24 +1,16 @@
 import { REVALIDATE_SECONDS } from "@/lib/cache"
 import type { Album } from "@/lib/actions/gallery"
 import type { SpotlightImage } from "@/lib/actions/spotlight"
+import { readAlbum, readAlbums } from "@/lib/gallery-worker"
 import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
 
-/** Public Worker read. Throws so ISR keeps serving the last good page. */
-async function fetchWorker(path: string, tags: string[]): Promise<Response> {
-    return fetch(`${process.env.CLOUDFLARE_WORKER_URL}${path}`, {
-        headers: {
-            "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
-        },
-        next: { revalidate: REVALIDATE_SECONDS, tags },
-    })
-}
-
+/** Public read. Throws so ISR keeps serving the last good page. */
 export async function getAlbums(): Promise<Album[]> {
     if (!process.env.CLOUDFLARE_WORKER_URL) return []
 
-    const res = await fetchWorker("/albums", ["gallery"])
-    if (!res.ok) throw new Error(`Failed to load albums: ${res.status}`)
-    return res.json()
+    const list = await readAlbums({ next: { revalidate: REVALIDATE_SECONDS, tags: ["gallery"] } })
+    if (list.status === "error") throw new Error("Failed to load albums")
+    return list.albums
 }
 
 export async function getSpotlightImages(): Promise<SpotlightImage[]> {
@@ -27,8 +19,11 @@ export async function getSpotlightImages(): Promise<SpotlightImage[]> {
     if (!spotlight) return []
 
     // The album list may omit images, so load the full album.
-    const res = await fetchWorker(`/albums/${spotlight.id}`, ["spotlight", `album-${spotlight.id}`])
-    if (res.status === 404) return []
-    if (!res.ok) throw new Error(`Failed to load spotlight album: ${res.status}`)
-    return toSpotlightImages(await res.json())
+    const read = await readAlbum(
+        spotlight.id,
+        { next: { revalidate: REVALIDATE_SECONDS, tags: ["spotlight", `album-${spotlight.id}`] } },
+    )
+    if (read.status === "not_found") return []
+    if (read.status === "error") throw new Error("Failed to load spotlight album")
+    return toSpotlightImages(read.album)
 }

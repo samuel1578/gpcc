@@ -8,9 +8,9 @@ import {
     type Album,
     type GalleryImage,
 } from "@/lib/actions/gallery"
-import type { ActionResult } from "@/lib/action-result"
+import { actionFailure, type ActionResult } from "@/lib/action-result"
 import { applyOrder, enqueueAlbumSave } from "@/lib/album-images"
-import { runAction, unconfirmedFailure } from "@/lib/run-action"
+import { runAction, runRead } from "@/lib/run-action"
 
 type SaveOutcome = { result: ActionResult; images: GalleryImage[] }
 
@@ -53,9 +53,10 @@ export function useAlbumImages(album: Album) {
 
             let toSend = added
             if (mayExist) {
-                const current = await getAlbumById(album.id).catch(() => null)
-                if (!current) return { result: await unconfirmedFailure(), images: latest }
-                const stored = new Set((current.images ?? []).map((image) => image.url))
+                const current = await runRead(() => getAlbumById(album.id))
+                if (current.status === "error") return { result: { ok: false, code: current.code, error: current.error }, images: latest }
+                if (current.status === "not_found") return { result: actionFailure("This album no longer exists."), images: latest }
+                const stored = new Set(current.album.images.map((image) => image.url))
                 toSend = added.filter((image) => !stored.has(image.url))
             }
 

@@ -4,26 +4,28 @@ import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 import { getAlbumById } from "@/lib/actions/gallery"
 import { Reveal } from "@/components/motion/reveal"
+import { GalleryLoadError } from "@/components/admin/gallery-load-error"
 import { AlbumSettingsForm } from "@/components/admin/album-settings-form"
 import { ImageManagement } from "@/components/admin/image-management"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
     await requireAdminPage(`/admin/gallery/${id}`)
-    const album = await getAlbumById(id)
+    const read = await getAlbumById(id)
+    if (read.status === "error") return { title: "Gallery Unavailable | GPCC Admin" }
     return {
-        title: album ? `${album.title} | GPCC Admin` : "Album Not Found",
+        title: read.status === "found" ? `${read.album.title} | GPCC Admin` : "Album Not Found",
     }
 }
 
 export default async function AlbumDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
     await requireAdminPage(`/admin/gallery/${id}`)
-    const album = await getAlbumById(id)
+    const read = await getAlbumById(id)
 
-    if (!album) {
-        notFound()
-    }
+    if (read.status === "error") return <GalleryLoadError message={read.error} />
+    if (read.status === "not_found") notFound()
+    const { album } = read
 
     return (
         <div className="space-y-10 pb-20">

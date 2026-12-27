@@ -1,4 +1,5 @@
 import { LOGIN_EXPIRED, actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
+import { GALLERY_UNREACHABLE, readError, type GalleryReadError } from "@/lib/gallery-read"
 
 /** The upload route checks auth before reading the body, so an empty POST only tests the login. */
 async function isLoginExpired(): Promise<boolean> {
@@ -11,7 +12,7 @@ async function isLoginExpired(): Promise<boolean> {
 }
 
 /** Explain a call that ended without a result from the server. */
-export async function unconfirmedFailure(): Promise<ActionFailure> {
+async function unconfirmedFailure(): Promise<ActionFailure> {
     if (await isLoginExpired()) return LOGIN_EXPIRED
     return actionFailure("No confirmation from the server. Check your connection and whether the change was saved.")
 }
@@ -31,4 +32,16 @@ export async function runAction(call: () => Promise<ActionResult | undefined>): 
     }
 
     return unconfirmedFailure()
+}
+
+/** Like `runAction`, for admin gallery reads. */
+export async function runRead<T extends { status: string }>(call: () => Promise<T | undefined>): Promise<T | GalleryReadError> {
+    try {
+        const result = await call()
+        if (result) return result
+    } catch (error) {
+        console.error("Gallery read failed:", error instanceof Error ? error.message : "unknown error")
+    }
+
+    return (await isLoginExpired()) ? readError(LOGIN_EXPIRED) : GALLERY_UNREACHABLE
 }

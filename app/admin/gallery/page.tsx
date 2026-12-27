@@ -8,6 +8,7 @@ import { Reveal } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { GalleryLoadError } from "@/components/admin/gallery-load-error"
 import { AlbumActions } from "@/components/admin/album-actions"
 
 export const metadata = {
@@ -68,7 +69,9 @@ export default async function GalleryAdminPage() {
 }
 
 async function AlbumTable() {
-    const albums = await getAlbums()
+    const list = await getAlbums()
+    if (list.status === "error") return <GalleryLoadError message={list.error} />
+    const { albums } = list
 
     if (albums.length === 0) {
         return (

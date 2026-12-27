@@ -3,6 +3,8 @@
 import { revalidateGallery } from "@/lib/cache"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import { LOGIN_EXPIRED, actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
+import { readError, type AlbumListRead, type AlbumRead } from "@/lib/gallery-read"
+import { readAlbum, readAlbums } from "@/lib/gallery-worker"
 
 const WORKER_URL = process.env.CLOUDFLARE_WORKER_URL
 
@@ -57,42 +59,18 @@ async function sendToWorker(path: string, method: "POST" | "PATCH" | "DELETE", f
 }
 
 // Admin reads are uncached: spotlight mutations read, modify and write back.
-export async function getAlbums(): Promise<Album[]> {
-    await requireAdminAuth()
+export async function getAlbums(): Promise<AlbumListRead> {
+    const denied = await denyNonAdmin()
+    if (denied) return readError(denied)
 
-    if (!WORKER_URL) return []
-    try {
-        const res = await fetch(`${WORKER_URL}/albums`, {
-            headers: {
-                "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
-            },
-            cache: "no-store"
-        })
-        if (!res.ok) return []
-        return res.json()
-    } catch (error) {
-        console.error("Failed to fetch albums:", error)
-        return []
-    }
+    return readAlbums({ cache: "no-store" })
 }
 
-export async function getAlbumById(id: string): Promise<Album | null> {
-    await requireAdminAuth()
+export async function getAlbumById(id: string): Promise<AlbumRead> {
+    const denied = await denyNonAdmin()
+    if (denied) return readError(denied)
 
-    if (!WORKER_URL) return null
-    try {
-        const res = await fetch(`${WORKER_URL}/albums/${id}`, {
-            headers: {
-                "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
-            },
-            cache: "no-store"
-        })
-        if (!res.ok) return null
-        return res.json()
-    } catch (error) {
-        console.error(`Failed to fetch album ${id}:`, error)
-        return null
-    }
+    return readAlbum(id, { cache: "no-store" })
 }
 
 export async function createAlbum(formData: FormData): Promise<ActionResult> {
@@ -115,7 +93,7 @@ export async function updateAlbum(id: string, data: Partial<AlbumSettings>): Pro
 
     // Pick the fields: a settings save must never carry a photo list.
     const { title, span, cover_url, visible } = data
-    const result = await sendToWorker(`/albums/${id}`, "PATCH", "Could not update the album", { title, span, cover_url, visible })
+    const result = await sendToWorker(`/albums/${encodeURIComponent(id)}`, "PATCH", "Could not update the album", { title, span, cover_url, visible })
     if (result.ok) revalidateGallery(id)
     return result
 }
@@ -124,7 +102,7 @@ export async function deleteAlbum(id: string): Promise<ActionResult> {
     const denied = await denyNonAdmin()
     if (denied) return denied
 
-    const result = await sendToWorker(`/albums/${id}`, "DELETE", "Could not delete the album")
+    const result = await sendToWorker(`/albums/${encodeURIComponent(id)}`, "DELETE", "Could not delete the album")
     if (result.ok) revalidateGallery(id)
     return result
 }
@@ -133,7 +111,7 @@ export async function addImagesToAlbum(id: string, images: GalleryImage[]): Prom
     const denied = await denyNonAdmin()
     if (denied) return denied
 
-    const result = await sendToWorker(`/albums/${id}/images`, "POST", "Could not add the photos", { images })
+    const result = await sendToWorker(`/albums/${encodeURIComponent(id)}/images`, "POST", "Could not add the photos", { images })
     if (result.ok) revalidateGallery(id)
     return result
 }
@@ -142,7 +120,7 @@ export async function deleteImageFromAlbum(id: string, imageUrl: string): Promis
     const denied = await denyNonAdmin()
     if (denied) return denied
 
-    const result = await sendToWorker(`/albums/${id}/images/${encodeURIComponent(imageUrl)}`, "DELETE", "Could not remove the photo")
+    const result = await sendToWorker(`/albums/${encodeURIComponent(id)}/images/${encodeURIComponent(imageUrl)}`, "DELETE", "Could not remove the photo")
     if (result.ok) revalidateGallery(id)
     return result
 }
@@ -152,7 +130,7 @@ export async function reorderAlbumImages(id: string, images: GalleryImage[]): Pr
     const denied = await denyNonAdmin()
     if (denied) return denied
 
-    const result = await sendToWorker(`/albums/${id}`, "PATCH", "Could not save the photo order", { images, image_count: images.length })
+    const result = await sendToWorker(`/albums/${encodeURIComponent(id)}`, "PATCH", "Could not save the photo order", { images, image_count: images.length })
     if (result.ok) revalidateGallery(id)
     return result
 }

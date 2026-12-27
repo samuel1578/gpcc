@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 import { getSpotlightImages } from "@/lib/actions/spotlight"
 import { Reveal } from "@/components/motion/reveal"
+import { GalleryLoadError } from "@/components/admin/gallery-load-error"
 import { SpotlightManagement } from "@/components/admin/spotlight-management"
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default async function SpotlightPage() {
     await requireAdminPage("/admin/gallery/spotlight")
 
-    const spotlightImages = await getSpotlightImages()
+    const spotlight = await getSpotlightImages()
 
     return (
         <div className="space-y-10 pb-20">
@@ -39,7 +40,9 @@ export default async function SpotlightPage() {
             </Reveal>
 
             <section className="space-y-6">
-                <SpotlightManagement initialImages={spotlightImages} />
+                {spotlight.status === "error"
+                    ? <GalleryLoadError message={spotlight.error} />
+                    : <SpotlightManagement initialImages={spotlight.images} />}
             </section>
         </div>
     )
