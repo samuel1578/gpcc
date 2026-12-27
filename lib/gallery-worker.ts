@@ -61,6 +61,11 @@ export async function readAlbums(options: ReadOptions): Promise<AlbumListRead> {
     return { status: "found", albums }
 }
 
+/** Rate limits, gateway and Cloudflare errors say nothing about the album asked for. */
+function isOutage(status: number): boolean {
+    return status === 429 || status > 500
+}
+
 /**
  * `listOptions` is used when the reply is neither an album nor a 404. How the
  * Worker answers for an unknown id is not documented, so only the album list
@@ -76,7 +81,8 @@ export async function readAlbum(id: string, options: ReadOptions, listOptions = 
     if (album?.id === id && isComplete) return { status: "found", album }
 
     console.error("Failed to load an album:", reply?.status ?? "unreachable")
-    if (!reply) return GALLERY_UNREACHABLE
+    // The list may be an older cached copy, so do not consult it in an outage.
+    if (!reply || isOutage(reply.status)) return GALLERY_UNREACHABLE
 
     const list = await readAlbums(listOptions)
     if (list.status === "error" || list.albums.some((item) => item.id === id)) return GALLERY_UNREACHABLE
