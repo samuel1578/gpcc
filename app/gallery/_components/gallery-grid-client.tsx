@@ -5,14 +5,14 @@ import Image from "next/image"
 import { AnimatePresence } from "framer-motion"
 import { Reveal } from "@/components/motion/reveal"
 import { GalleryLightbox } from "./gallery-lightbox"
-import type { Album, GalleryImage } from "@/lib/actions/gallery"
+import type { Album } from "@/lib/actions/gallery"
 
 interface GalleryGridClientProps {
     albums: Album[]
 }
 
 export function GalleryGridClient({ albums }: GalleryGridClientProps) {
-    const [activeImages, setActiveImages] = useState<GalleryImage[] | null>(null)
+    const [activeAlbum, setActiveAlbum] = useState<Album | null>(null)
 
     return (
         <>
@@ -21,7 +21,11 @@ export function GalleryGridClient({ albums }: GalleryGridClientProps) {
                     <Reveal key={album.id} delay={i * 0.04} className={album.span}>
                         <button
                             type="button"
-                            onClick={() => setActiveImages(album.images)}
+                            onClick={(event) => {
+                                // Safari does not focus a clicked button; the lightbox returns focus here.
+                                event.currentTarget.focus()
+                                setActiveAlbum(album)
+                            }}
                             className="group relative h-full w-full overflow-hidden rounded-3xl border border-border/60 text-left"
                         >
                             <div className="relative h-full w-full">
@@ -45,10 +49,11 @@ export function GalleryGridClient({ albums }: GalleryGridClientProps) {
             </div>
 
             <AnimatePresence>
-                {activeImages && (
+                {activeAlbum && (
                     <GalleryLightbox
-                        images={activeImages}
-                        onClose={() => setActiveImages(null)}
+                        images={activeAlbum.images}
+                        label={activeAlbum.title}
+                        onClose={() => setActiveAlbum(null)}
                     />
                 )}
             </AnimatePresence>

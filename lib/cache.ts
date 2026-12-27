@@ -48,6 +48,7 @@ export function revalidateGallery(albumId?: string) {
     expireTags("gallery", "spotlight")
     if (albumId) {
         expireTags(`album-${albumId}`)
+        revalidatePath(`/gallery/${albumId}`)
         revalidatePath(`/admin/gallery/${albumId}`)
     }
     revalidatePath("/")

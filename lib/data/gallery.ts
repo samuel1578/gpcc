@@ -1,6 +1,8 @@
+import { cache } from "react"
 import { REVALIDATE_SECONDS } from "@/lib/cache"
 import type { Album } from "@/lib/actions/gallery"
 import type { SpotlightImage } from "@/lib/actions/spotlight"
+import { ALBUM_ID_PATTERN, type AlbumRead } from "@/lib/gallery-read"
 import { readAlbum, readAlbums } from "@/lib/gallery-worker"
 import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
 
@@ -26,4 +28,32 @@ export async function getSpotlightImages(): Promise<SpotlightImage[]> {
     if (read.status === "not_found") return []
     if (read.status === "error") throw new Error("Failed to load spotlight album")
     return toSpotlightImages(read.album)
+}
+
+/**
+ * Pages using this read are rebuilt at most every 5 minutes, so the result of
+ * an outage does not stay on a page that is otherwise cached for a day.
+ */
+const ALBUM_REVALIDATE_SECONDS = 300
+
+/**
+ * One album for a public page. Never throws. The album may be hidden: check
+ * `visible`, and never pass a hidden album to a Client Component.
+ */
+export const loadAlbum = cache(async (id: string): Promise<AlbumRead> => {
+    if (!ALBUM_ID_PATTERN.test(id)) return { status: "not_found" }
+
+    const read = await readAlbum(
+        id,
+        { next: { revalidate: ALBUM_REVALIDATE_SECONDS, tags: [`album-${id}`] } },
+        { next: { revalidate: ALBUM_REVALIDATE_SECONDS, tags: ["gallery"] } },
+    )
+    if (read.status === "found" && read.album.title === SPOTLIGHT_ALBUM_TITLE) return { status: "not_found" }
+    return read
+})
+
+/** Like `loadAlbum`, but hidden albums do not exist. */
+export async function loadPublicAlbum(id: string): Promise<AlbumRead> {
+    const read = await loadAlbum(id)
+    return read.status === "found" && !read.album.visible ? { status: "not_found" } : read
 }
