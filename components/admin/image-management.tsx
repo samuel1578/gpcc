@@ -1,13 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { X, Plus, Loader2, ImageIcon, Upload, GripVertical } from "lucide-react"
 import { toast } from "sonner"
 import type { Album, GalleryImage } from "@/lib/actions/gallery"
 import { useAlbumImages } from "@/hooks/use-album-images"
-import { uploadToR2 } from "@/lib/upload"
+import { useLeaveWarning } from "@/hooks/use-leave-warning"
+import { describeUploadError, uploadToR2 } from "@/lib/upload"
+import { EMPTY_SUMMARY, runUploadBatch, type UploadSummary } from "@/lib/upload-batch"
+import { UploadSummaryPanel } from "@/components/admin/upload-summary-panel"
 
 import {
     DndContext,
@@ -36,12 +39,33 @@ interface ImageManagementProps {
 
 export function ImageManagement({ album }: ImageManagementProps) {
     const router = useRouter()
-    const { images, addImages, deleteImage, moveImage } = useAlbumImages(album)
+    const { images, isSaving, addImages, deleteImage, moveImage } = useAlbumImages(album)
     const [isSavingOrder, setIsSavingOrder] = useState(false)
     const [isDeleting, setIsDeleting] = useState<string | null>(null)
     const [isAdding, setIsAdding] = useState(false)
     const [showAddForm, setShowAddForm] = useState(false)
-    const [uploadProgress, setUploadProgress] = useState("")
+    const [uploadProgress, setUploadProgress] = useState<string | null>(null)
+    const [summary, setSummary] = useState<UploadSummary | null>(null)
+    const isBatchRunning = useRef(false)
+    const isMounted = useRef(true)
+
+    const isUploading = uploadProgress !== null
+    const hasUnsaved = (summary?.unsaved.length ?? 0) > 0
+
+    useEffect(() => {
+        isMounted.current = true
+        return () => {
+            isMounted.current = false
+        }
+    }, [])
+
+    useLeaveWarning(
+        isUploading || isSaving
+            ? "Photos are still being uploaded or saved. Leave this page anyway?"
+            : hasUnsaved
+                ? "Some uploaded photos are not saved to the album yet. Leave this page anyway?"
+                : null
+    )
 
     const sensors = useSensors(useSensor(PointerSensor))
 
@@ -56,32 +80,54 @@ export function ImageManagement({ album }: ImageManagementProps) {
         setIsSavingOrder(false)
     }
 
-    async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-        const files = Array.from(e.target.files || [])
-        if (!files.length) return
-        setIsAdding(true)
-        try {
-            const uploaded: GalleryImage[] = []
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i]
-                setUploadProgress(`${i + 1} of ${files.length}`)
-                const publicUrl = await uploadToR2(album.id, file)
-                uploaded.push({ url: publicUrl, caption: file.name.replace(/\.[^/.]+$/, "") })
-            }
-            const result = await addImages(uploaded)
-            if (!result.ok) {
-                toast.error("Failed to add images", { description: result.error })
-                return
-            }
-            toast.success(`${uploaded.length} image(s) uploaded and added`)
+    /** Upload `files`, continuing from the results in `previous`. */
+    async function startUpload(files: File[], previous: UploadSummary) {
+        if (isBatchRunning.current) return
+        isBatchRunning.current = true
+        setUploadProgress(files.length > 0 ? "Preparing upload..." : "Saving photos to the album...")
+
+        const next = await runUploadBatch({
+            files,
+            previous,
+            upload: (file) => uploadToR2(album.id, file),
+            save: addImages,
+            describeError: describeUploadError,
+            onProgress: (current, total) => setUploadProgress(`Uploading ${current} of ${total}...`),
+            isCancelled: () => !isMounted.current,
+        })
+
+        isBatchRunning.current = false
+        setUploadProgress(null)
+        setSummary(next)
+        if (!isMounted.current) return
+
+        if (next.failed.length > 0 || next.unsaved.length > 0) {
+            toast.error(next.loginExpired ? "Your login expired" : "Some photos were not added", {
+                description: "See the upload summary below the photos.",
+            })
+        } else {
+            toast.success(`${next.added} image(s) uploaded and added`)
             setShowAddForm(false)
+            // Only when nothing needs a retry: offline or signed out, a refresh
+            // can load a new page and lose the retry list.
             router.refresh()
-        } catch {
-            toast.error("Upload failed")
-        } finally {
-            setIsAdding(false)
-            setUploadProgress("")
         }
+    }
+
+    function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+        const files = Array.from(e.target.files || [])
+        e.target.value = "" // so the same file can be chosen again
+        if (!files.length) return
+        // Keep anything still waiting for a retry, but count this batch from zero.
+        startUpload(files, { ...(summary ?? EMPTY_SUMMARY), added: 0 })
+    }
+
+    function retryFailed() {
+        if (summary) startUpload(summary.failed.map(({ file }) => file), { ...summary, failed: [] })
+    }
+
+    function retrySave() {
+        if (summary) startUpload([], summary)
     }
 
     async function onDelete(imageUrl: string) {
@@ -161,6 +207,14 @@ export function ImageManagement({ album }: ImageManagementProps) {
                 </div>
             )}
 
+            <UploadSummaryPanel
+                summary={summary}
+                progress={uploadProgress}
+                onRetryFailed={retryFailed}
+                onRetrySave={retrySave}
+                onDismiss={() => setSummary(null)}
+            />
+
             {/* Add Images Form */}
             <div className="pt-4">
                 {!showAddForm ? (
@@ -183,10 +237,10 @@ export function ImageManagement({ album }: ImageManagementProps) {
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-4">
                                     <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-black/10 rounded-xl cursor-pointer hover:bg-black/5 transition-colors">
-                                        {isAdding ? (
+                                        {isUploading ? (
                                             <div className="flex flex-col items-center gap-2">
                                                 <Loader2 className="h-8 w-8 animate-spin text-ink-muted" />
-                                                <span className="text-sm text-ink-muted">Uploading {uploadProgress}...</span>
+                                                <span className="text-sm text-ink-muted">{uploadProgress}</span>
                                             </div>
                                         ) : (
                                             <>
@@ -201,7 +255,7 @@ export function ImageManagement({ album }: ImageManagementProps) {
                                             multiple
                                             className="hidden"
                                             onChange={handleImageUpload}
-                                            disabled={isAdding}
+                                            disabled={isAdding || isUploading}
                                         />
                                     </label>
 
@@ -244,7 +298,7 @@ export function ImageManagement({ album }: ImageManagementProps) {
                                     <div className="pt-6">
                                         <Button
                                             type="submit"
-                                            disabled={isAdding}
+                                            disabled={isAdding || isUploading}
                                             className="w-full bg-red-600 hover:bg-red-700 text-white gap-2"
                                         >
                                             {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
