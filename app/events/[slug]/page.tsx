@@ -7,7 +7,6 @@ import Link from "next/link"
 import { format } from "date-fns"
 import { AdaptivePoster } from "../adaptive-poster"
 import { PhotoHighlights } from "../_components/photo-highlights"
-import { PosterFrame } from "../_components/poster-frame"
 import { getImageSize, type ImageSize } from "@/lib/image-size"
 
 export const revalidate = 86400
@@ -135,7 +134,7 @@ function SeasonEventLayout({ event, dateLabel, posterSize, scheduleItems }: Layo
                 <div className="grid gap-12 lg:grid-cols-12 items-center">
                     {/* Poster Side */}
                     <Reveal className="lg:col-span-5 flex justify-center">
-                        <PosterFrame
+                        <AdaptivePoster
                             src={event.cover_image}
                             alt={event.title}
                             size={posterSize}
@@ -282,7 +281,8 @@ function WeekEventLayout({ event, dateLabel, posterSize, scheduleItems }: Layout
                             src={event.cover_image}
                             alt={event.title}
                             size={posterSize}
-                            featured={event.featured}
+                            badge={event.featured ? "Featured Event" : null}
+                            theme="light"
                         />
                     </Reveal>
 

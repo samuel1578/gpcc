@@ -17,11 +17,12 @@ interface AdaptivePosterProps {
     src?: string | null
     alt: string
     size: ImageSize | null
-    featured?: boolean
+    badge?: string | null
+    theme: "light" | "dark"
 }
 
 /** Shows the whole poster and enlarges it on click. */
-export function AdaptivePoster({ src, alt, size, featured }: AdaptivePosterProps) {
+export function AdaptivePoster({ src, alt, size, badge, theme }: AdaptivePosterProps) {
     // As large as the screen allows, leaving room above for the close button.
     const enlargedWidth = size
         ? `min(calc(100vw - 2rem), calc((100dvh - 7rem) * ${size.width / size.height}))`
@@ -33,8 +34,8 @@ export function AdaptivePoster({ src, alt, size, featured }: AdaptivePosterProps
                 src={src}
                 alt={alt}
                 size={size}
-                badge={featured ? "Featured Event" : null}
-                theme="light"
+                badge={badge}
+                theme={theme}
                 wrap={(poster) => (
                     <DialogTrigger
                         aria-label={`Enlarge poster: ${alt}`}
