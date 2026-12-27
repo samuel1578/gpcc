@@ -1,8 +1,8 @@
 "use server"
 
 import { revalidateGallery } from "@/lib/cache"
-import { requireAdminAuth } from "@/lib/actions/auth"
-import { LOGIN_EXPIRED, actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
+import { denyNonAdmin } from "@/lib/auth/deny-non-admin"
+import { actionFailure, type ActionResult } from "@/lib/action-result"
 import { readError, type AlbumListRead, type AlbumRead } from "@/lib/gallery-read"
 import { readAlbum, readAlbums } from "@/lib/gallery-worker"
 
@@ -25,15 +25,6 @@ export type Album = {
 
 /** Album fields that can be saved without touching its photos. */
 export type AlbumSettings = Pick<Album, "title" | "span" | "cover_url" | "visible">
-
-async function denyNonAdmin(): Promise<ActionFailure | null> {
-    try {
-        await requireAdminAuth()
-        return null
-    } catch {
-        return LOGIN_EXPIRED
-    }
-}
 
 /** Send a change to the Worker. `failure` starts the message shown to the admin. */
 async function sendToWorker(path: string, method: "POST" | "PATCH" | "DELETE", failure: string, body?: object): Promise<ActionResult> {

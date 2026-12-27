@@ -2,8 +2,13 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { getEventBySlug as getPublicEventBySlug } from "@/lib/data/events"
-import type { Event } from "@/lib/types/database"
+import type { Event, PhotoHighlight } from "@/lib/types/database"
 import { requireAdminAuth } from "@/lib/actions/auth"
+import { getAlbumById } from "@/lib/actions/gallery"
+import { denyNonAdmin } from "@/lib/auth/deny-non-admin"
+import { actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
+import { readEventPhotos, sameHighlights } from "@/lib/event-photos"
+import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 import type { z } from "zod"
 import { revalidateEvents } from "@/lib/cache"
 import { eventPatchSchema, eventSchema, type EventFormValues } from "@/lib/validations/event"
@@ -68,7 +73,7 @@ export async function getEventById(id: string) {
         return null
     }
 
-    return data as Event
+    return { ...data, ...readEventPhotos(data) } as Event
 }
 
 /**
@@ -114,95 +119,134 @@ async function deleteImageFromStorage(url: string | null) {
     }
 }
 
-export async function createEvent(values: EventFormValues) {
-    await requireAdminAuth()
+/** Check a changed album link or highlight list against the gallery. */
+async function checkEventPhotos(albumId: string | null, highlights: PhotoHighlight[]): Promise<ActionFailure | null> {
+    if (!albumId) {
+        return highlights.length > 0 ? actionFailure("Highlight photos need a gallery collection.") : null
+    }
+
+    const read = await getAlbumById(albumId)
+    if (read.status === "error") {
+        if (read.code === "unauthorized") return { ok: false, code: read.code, error: read.error }
+        return actionFailure("The gallery could not be reached, so the photo changes could not be checked. Nothing was saved. Please try again.")
+    }
+    if (read.status === "not_found") return actionFailure("The selected gallery collection no longer exists. Remove it or choose another.")
+    if (read.album.title === SPOTLIGHT_ALBUM_TITLE) return actionFailure("The homepage spotlight cannot be linked to an event.")
+
+    const urls = new Set(read.album.images.map(({ url }) => url))
+    const missing = highlights.filter(({ url }) => !urls.has(url)).length
+    if (missing > 0) return actionFailure(`${missing} highlight photo(s) are not in the selected collection. Remove them and save again.`)
+    return null
+}
+
+function saveFailure(error: { code: string; message: string }): ActionFailure {
+    if (error.code === "23505") return actionFailure("An event with this slug already exists.")
+    return actionFailure(`The event could not be saved (${error.code || "no response"}).`)
+}
+
+export async function createEvent(values: EventFormValues): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
 
     const parsed = eventSchema.safeParse(values)
-    if (!parsed.success) {
-        return { success: false as const, error: parsed.error.errors[0].message }
-    }
+    if (!parsed.success) return actionFailure(parsed.error.errors[0].message)
     const validatedFields = parsed.data
 
     try {
+        const invalidPhotos = await checkEventPhotos(validatedFields.gallery_album_id ?? null, validatedFields.photo_highlights ?? [])
+        if (invalidPhotos) return invalidPhotos
+
         const supabase = await createClient()
-
-
-        const { data, error } = await supabase
+        const { error } = await supabase
             .from("events")
             .insert([validatedFields])
-            .select()
+            .select("id")
             .single()
 
         if (error) {
             console.error("Supabase event create error:", error.code, error.message)
-            if (error.code === '23505') throw new Error("An event with this slug already exists.")
-            throw new Error(error.message)
+            return saveFailure(error)
         }
 
         revalidateEvents(validatedFields.slug)
-
-        return { success: true as const, data: data as Event }
-    } catch (err: any) {
-        console.error("Action createEvent error:", err?.message)
-        throw err
+        return { ok: true }
+    } catch (error) {
+        console.error("Action createEvent error:", (error as Error)?.message)
+        return actionFailure("The event could not be saved. Please try again.")
     }
 }
 
-export async function updateEvent(id: string, values: EventFormValues | z.infer<typeof eventPatchSchema>) {
-    await requireAdminAuth()
+export async function updateEvent(id: string, values: EventFormValues | z.infer<typeof eventPatchSchema>): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
 
-    if (!id) throw new Error("Event ID is required")
+    if (!id) return actionFailure("Event ID is required")
 
     const patch = eventPatchSchema.safeParse(values)
     const parsed = patch.success ? patch : eventSchema.safeParse(values)
-    if (!parsed.success) {
-        return { success: false as const, error: parsed.error.errors[0].message }
-    }
-    const updatePayload = parsed.data
+    if (!parsed.success) return actionFailure(parsed.error.errors[0].message)
+    const updatePayload: Partial<EventFormValues> = { ...parsed.data }
 
     try {
         const supabase = await createClient()
 
-        // Get existing to check for image replacement
-        const { data: existing } = await supabase
+        // Needed for image replacement and to see whether the photos changed
+        const { data: existing, error: readFailure } = await supabase
             .from("events")
-            .select("cover_image, slug")
+            .select("cover_image, slug, gallery_album_id, photo_highlights")
             .eq("id", id)
             .single()
 
-        console.log("updateEvent: id", id)
+        if (readFailure) {
+            console.error("Supabase event read error:", readFailure.code, readFailure.message)
+            return actionFailure("The event could not be loaded, so nothing was saved.")
+        }
+
+        const current = readEventPhotos(existing)
+        const albumId = updatePayload.gallery_album_id === undefined ? current.gallery_album_id : updatePayload.gallery_album_id
+        const highlights = updatePayload.photo_highlights ?? current.photo_highlights
+
+        if (albumId === current.gallery_album_id && sameHighlights(highlights, current.photo_highlights)) {
+            // Unchanged: skip the gallery, so other edits still save during an outage.
+            delete updatePayload.gallery_album_id
+            delete updatePayload.photo_highlights
+        } else {
+            const invalidPhotos = await checkEventPhotos(albumId, highlights)
+            if (invalidPhotos) return invalidPhotos
+            updatePayload.gallery_album_id = albumId
+            updatePayload.photo_highlights = highlights
+        }
 
         const { data, error } = await supabase
             .from("events")
             .update(updatePayload)
             .eq("id", id)
-            .select()
+            .select("slug")
             .single()
 
         if (error) {
             console.error("Supabase event update error:", error.code, error.message)
-            if (error.code === '23505') throw new Error("An event with this slug already exists.")
-            throw new Error(error.message)
+            return saveFailure(error)
         }
 
         // Cleanup old image if replaced
-        if (existing?.cover_image && "cover_image" in updatePayload && updatePayload.cover_image && existing.cover_image !== updatePayload.cover_image) {
+        if (existing.cover_image && updatePayload.cover_image && existing.cover_image !== updatePayload.cover_image) {
             await deleteImageFromStorage(existing.cover_image)
         }
 
-        revalidateEvents(existing?.slug, data.slug)
-
-        return { success: true as const, data: data as Event }
-    } catch (err: any) {
-        console.error("Action updateEvent error:", err?.message)
-        throw err
+        revalidateEvents(existing.slug, data.slug)
+        return { ok: true }
+    } catch (error) {
+        console.error("Action updateEvent error:", (error as Error)?.message)
+        return actionFailure("The event could not be saved. Please try again.")
     }
 }
 
-export async function deleteEvent(id: string) {
-    await requireAdminAuth()
+export async function deleteEvent(id: string): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
 
-    if (!id) throw new Error("Event ID is required")
+    if (!id) return actionFailure("Event ID is required")
 
     try {
         const supabase = await createClient()
@@ -221,7 +265,7 @@ export async function deleteEvent(id: string) {
 
         if (error) {
             console.error("Supabase event delete error:", error.code, error.message)
-            throw new Error(error.message)
+            return actionFailure(`The event could not be deleted (${error.code || "no response"}).`)
         }
 
         if (existing?.cover_image) {
@@ -229,10 +273,9 @@ export async function deleteEvent(id: string) {
         }
 
         revalidateEvents(existing?.slug)
-
-        return { success: true }
-    } catch (err: any) {
-        console.error("Action deleteEvent error:", err?.message)
-        throw err
+        return { ok: true }
+    } catch (error) {
+        console.error("Action deleteEvent error:", (error as Error)?.message)
+        return actionFailure("The event could not be deleted. Please try again.")
     }
 }

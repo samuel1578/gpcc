@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { updateEvent, deleteEvent } from "@/lib/actions/events"
+import { runAction } from "@/lib/run-action"
 import type { Event } from "@/lib/types/database"
 
 interface EventActionsProps {
@@ -27,34 +28,28 @@ export function EventActions({ event }: EventActionsProps) {
     const [isLoading, setIsLoading] = useState(false)
 
     async function onTogglePublish() {
-        try {
-            setIsLoading(true)
-            const newStatus = event.status === "published" ? "draft" : "published"
-            const result = await updateEvent(event.id, { status: newStatus })
-            if (!result.success) throw new Error(result.error)
+        setIsLoading(true)
+        const newStatus = event.status === "published" ? "draft" : "published"
+        const result = await runAction(() => updateEvent(event.id, { status: newStatus }))
+        if (result.ok) {
             toast.success(newStatus === "published" ? "Event published" : "Event unpublished")
             router.refresh()
-        } catch (error: any) {
-            console.error("Toggle publish error:", error)
-            toast.error("Action failed", { description: error.message })
-        } finally {
-            setIsLoading(false)
+        } else {
+            toast.error("Action failed", { description: result.error })
         }
+        setIsLoading(false)
     }
 
     async function onToggleFeature() {
-        try {
-            setIsLoading(true)
-            const result = await updateEvent(event.id, { featured: !event.featured })
-            if (!result.success) throw new Error(result.error)
+        setIsLoading(true)
+        const result = await runAction(() => updateEvent(event.id, { featured: !event.featured }))
+        if (result.ok) {
             toast.success(event.featured ? "Event removed from featured" : "Event featured")
             router.refresh()
-        } catch (error: any) {
-            console.error("Toggle feature error:", error)
-            toast.error("Action failed", { description: error.message })
-        } finally {
-            setIsLoading(false)
+        } else {
+            toast.error("Action failed", { description: result.error })
         }
+        setIsLoading(false)
     }
 
     async function onDelete() {
@@ -62,17 +57,15 @@ export function EventActions({ event }: EventActionsProps) {
             return
         }
 
-        try {
-            setIsLoading(true)
-            await deleteEvent(event.id)
+        setIsLoading(true)
+        const result = await runAction(() => deleteEvent(event.id))
+        if (result.ok) {
             toast.success("Event deleted successfully")
             router.refresh()
-        } catch (error: any) {
-            console.error("Delete event error:", error)
-            toast.error("Delete failed", { description: error.message })
-        } finally {
-            setIsLoading(false)
+        } else {
+            toast.error("Delete failed", { description: result.error })
         }
+        setIsLoading(false)
     }
 
     return (

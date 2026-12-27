@@ -9,6 +9,7 @@ import { toast } from "sonner"
 
 import { eventSchema, type EventFormValues } from "@/lib/validations/event"
 import { createEvent, updateEvent } from "@/lib/actions/events"
+import { runAction } from "@/lib/run-action"
 import type { Event } from "@/lib/types/database"
 
 import { Button } from "@/components/ui/button"
@@ -107,27 +108,17 @@ export function EventForm({ initialData }: EventFormProps) {
 
     async function onSubmit(values: EventFormValues) {
         setIsLoading(true)
-        try {
-            if (initialData) {
-                const result = await updateEvent(initialData.id, values)
-                if (!result.success) throw new Error(result.error)
-                toast.success("Event updated successfully")
-            } else {
-                const result = await createEvent(values)
-                if (!result.success) throw new Error(result.error)
-                toast.success("Event created successfully")
-            }
+        const result = await runAction(() => initialData ? updateEvent(initialData.id, values) : createEvent(values))
+        setIsLoading(false)
 
-            router.push("/admin/events")
-            router.refresh()
-        } catch (error: any) {
-            console.error("Form submission error:", error)
-            toast.error("Save failed", {
-                description: error.message || "An unexpected error occurred",
-            })
-        } finally {
-            setIsLoading(false)
+        if (!result.ok) {
+            toast.error("Save failed", { description: result.error })
+            return
         }
+
+        toast.success(initialData ? "Event updated successfully" : "Event created successfully")
+        router.push("/admin/events")
+        router.refresh()
     }
 
     return (

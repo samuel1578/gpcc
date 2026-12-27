@@ -18,6 +18,11 @@ export interface Testimony {
     display_order: number;
 }
 
+export interface PhotoHighlight {
+    url: string;
+    alt: string;
+}
+
 export interface Event {
     id: string;
     title: string;
@@ -36,6 +41,10 @@ export interface Event {
     is_homepage_featured: boolean;
     schedule: any;
     gallery: any;
+    /** Gallery Worker album id. */
+    gallery_album_id: string | null;
+    /** In display order. Always empty without an album. */
+    photo_highlights: PhotoHighlight[];
     created_at: string;
     updated_at: string | null;
 }

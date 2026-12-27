@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { albumIdSchema, highlightsSchema } from "@/lib/event-photos"
 
 const eventFields = z.object({
     title: z.string().min(1, "Title is required").max(255),
@@ -23,6 +24,10 @@ const eventFields = z.object({
     ).default([]),
     gallery: z.array(z.string()).default([]),
     cover_image: z.string().optional().nullable(),
+    // No defaults: omitted means unchanged, so an outdated form cannot clear them.
+    gallery_album_id: albumIdSchema.nullable().optional(),
+    // The column is never null, so null clears it like [].
+    photo_highlights: highlightsSchema.nullable().optional().transform((value) => value === null ? [] : value),
 })
 
 /** For single-field updates such as publish and feature toggles. */
