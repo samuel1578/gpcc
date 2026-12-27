@@ -3,13 +3,14 @@
 import { revalidateGallery } from "@/lib/cache"
 import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
 import { requireAdminAuth } from "@/lib/actions/auth"
+import type { ActionResult } from "@/lib/action-result"
+import { applyOrder } from "@/lib/album-images"
 import {
     getAlbums,
     getAlbumById,
     createAlbum,
     addImagesToAlbum,
-    reorderAlbumImages,
-    GalleryImage
+    reorderAlbumImages
 } from "./gallery"
 
 export type SpotlightImage = {
@@ -18,6 +19,11 @@ export type SpotlightImage = {
     label: string
     aspect: string   // e.g. "4/5", "4/3", "4/4"
     order: number
+}
+
+/** The spotlight page expects failures to be thrown. */
+function throwIfFailed(result: ActionResult): void {
+    if (!result.ok) throw new Error(result.error)
 }
 
 /**
@@ -62,8 +68,7 @@ export async function ensureSpotlightAlbum(): Promise<string> {
     formData.append("span", "")
     formData.append("cover_url", "")
 
-    const created = await createAlbum(formData)
-    if (!created.ok) throw new Error(created.error)
+    throwIfFailed(await createAlbum(formData))
 
     // The Worker's create response is not documented here, so look the id up.
     const newAlbum = (await getAlbums()).find(a => a.title === SPOTLIGHT_ALBUM_TITLE)
@@ -80,7 +85,7 @@ export async function addSpotlightImage(url: string, label: string, aspect: stri
     await requireAdminAuth()
 
     const albumId = await ensureSpotlightAlbum()
-    await addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label, aspect }) }])
+    throwIfFailed(await addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label, aspect }) }]))
     revalidateGallery(albumId)
 }
 
@@ -119,7 +124,7 @@ export async function updateSpotlightImage(id: string, data: { label?: string; a
         return img
     })
 
-    await reorderAlbumImages(albumId, updatedImages)
+    throwIfFailed(await reorderAlbumImages(albumId, updatedImages))
     revalidateGallery(albumId)
 }
 
@@ -138,25 +143,24 @@ export async function deleteSpotlightImage(id: string): Promise<void> {
     if (!album || !album.images) return
 
     const filteredImages = album.images.filter(img => img.url !== id)
-    await reorderAlbumImages(albumId, filteredImages)
+    throwIfFailed(await reorderAlbumImages(albumId, filteredImages))
     revalidateGallery(albumId)
 }
 
 /**
  * 6. reorderSpotlightImages(images: SpotlightImage[]): void
  * - Get the album id via ensureSpotlightAlbum().
- * - Map SpotlightImage[] back to GalleryImage[] shape.
- * - Call reorderAlbumImages(albumId, mappedImages).
+ * - Fetch current images[] via getAlbumById(albumId) and apply only the order
+ *   from the browser, whose list may be missing recent images or labels.
  */
 export async function reorderSpotlightImages(images: SpotlightImage[]): Promise<void> {
     await requireAdminAuth()
 
     const albumId = await ensureSpotlightAlbum()
-    const mappedImages: GalleryImage[] = images.map(img => ({
-        url: img.url,
-        caption: JSON.stringify({ label: img.label, aspect: img.aspect })
-    }))
+    const album = await getAlbumById(albumId)
+    if (!album || !album.images) throw new Error("Could not load the spotlight album")
 
-    await reorderAlbumImages(albumId, mappedImages)
+    const reordered = applyOrder(album.images, images.map(img => img.url))
+    throwIfFailed(await reorderAlbumImages(albumId, reordered))
     revalidateGallery(albumId)
 }

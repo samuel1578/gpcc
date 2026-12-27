@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { X, Plus, Loader2, ImageIcon, Upload, GripVertical } from "lucide-react"
 import { toast } from "sonner"
-import { addImagesToAlbum, deleteImageFromAlbum, reorderAlbumImages, type Album, type GalleryImage } from "@/lib/actions/gallery"
+import type { Album, GalleryImage } from "@/lib/actions/gallery"
+import { useAlbumImages } from "@/hooks/use-album-images"
 import { uploadToR2 } from "@/lib/upload"
 
 import {
@@ -20,7 +21,6 @@ import {
     SortableContext,
     useSortable,
     rectSortingStrategy,
-    arrayMove,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 
@@ -36,7 +36,7 @@ interface ImageManagementProps {
 
 export function ImageManagement({ album }: ImageManagementProps) {
     const router = useRouter()
-    const [images, setImages] = useState<GalleryImage[]>(album.images)
+    const { images, addImages, deleteImage, moveImage } = useAlbumImages(album)
     const [isSavingOrder, setIsSavingOrder] = useState(false)
     const [isDeleting, setIsDeleting] = useState<string | null>(null)
     const [isAdding, setIsAdding] = useState(false)
@@ -49,21 +49,11 @@ export function ImageManagement({ album }: ImageManagementProps) {
         const { active, over } = event
         if (!over || active.id === over.id) return
 
-        const oldIndex = images.findIndex(img => img.url === active.id)
-        const newIndex = images.findIndex(img => img.url === over.id)
-        const reordered = arrayMove(images, oldIndex, newIndex)
-        setImages(reordered)
-
-        try {
-            setIsSavingOrder(true)
-            await reorderAlbumImages(album.id, reordered)
-            toast.success("Order saved")
-        } catch {
-            toast.error("Failed to save order")
-            setImages(album.images) // revert on failure
-        } finally {
-            setIsSavingOrder(false)
-        }
+        setIsSavingOrder(true)
+        const result = await moveImage(String(active.id), String(over.id))
+        if (result.ok) toast.success("Order saved")
+        else toast.error("Failed to save order", { description: result.error })
+        setIsSavingOrder(false)
     }
 
     async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -78,7 +68,11 @@ export function ImageManagement({ album }: ImageManagementProps) {
                 const publicUrl = await uploadToR2(album.id, file)
                 uploaded.push({ url: publicUrl, caption: file.name.replace(/\.[^/.]+$/, "") })
             }
-            await addImagesToAlbum(album.id, uploaded)
+            const result = await addImages(uploaded)
+            if (!result.ok) {
+                toast.error("Failed to add images", { description: result.error })
+                return
+            }
             toast.success(`${uploaded.length} image(s) uploaded and added`)
             setShowAddForm(false)
             router.refresh()
@@ -92,16 +86,11 @@ export function ImageManagement({ album }: ImageManagementProps) {
 
     async function onDelete(imageUrl: string) {
         if (!confirm("Remove this image from the album?")) return
-        try {
-            setIsDeleting(imageUrl)
-            await deleteImageFromAlbum(album.id, imageUrl)
-            setImages(prev => prev.filter(img => img.url !== imageUrl))
-            toast.success("Image removed")
-        } catch {
-            toast.error("Failed to remove image")
-        } finally {
-            setIsDeleting(null)
-        }
+        setIsDeleting(imageUrl)
+        const result = await deleteImage(imageUrl)
+        if (result.ok) toast.success("Image removed")
+        else toast.error("Failed to remove image", { description: result.error })
+        setIsDeleting(current => current === imageUrl ? null : current)
     }
 
     async function onAddImages(event: React.FormEvent<HTMLFormElement>) {
@@ -128,16 +117,15 @@ export function ImageManagement({ album }: ImageManagementProps) {
             caption: caption || "Gallery Image"
         }))
 
-        try {
-            await addImagesToAlbum(album.id, newImages)
+        const result = await addImages(newImages)
+        if (result.ok) {
             toast.success(`${newImages.length} image(s) added`)
             setShowAddForm(false)
             router.refresh()
-        } catch (error) {
-            toast.error("Failed to add images")
-        } finally {
-            setIsAdding(false)
+        } else {
+            toast.error("Failed to add images", { description: result.error })
         }
+        setIsAdding(false)
     }
 
     return (
@@ -166,7 +154,7 @@ export function ImageManagement({ album }: ImageManagementProps) {
             </div>
 
             {/* Empty State */}
-            {album.images.length === 0 && (
+            {images.length === 0 && (
                 <div className="flex min-h-[200px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/5 p-8 text-center">
                     <ImageIcon className="h-8 w-8 text-ink-muted/30 mb-3" />
                     <p className="text-sm text-ink-muted">No images in this album yet.</p>

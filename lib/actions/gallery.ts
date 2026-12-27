@@ -129,57 +129,30 @@ export async function deleteAlbum(id: string): Promise<ActionResult> {
     return result
 }
 
-export async function addImagesToAlbum(id: string, images: GalleryImage[]): Promise<void> {
-    await requireAdminAuth()
+export async function addImagesToAlbum(id: string, images: GalleryImage[]): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
 
-    if (!WORKER_URL) throw new Error("Worker URL not configured")
-
-    const res = await fetch(`${WORKER_URL}/albums/${id}/images`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
-        },
-        body: JSON.stringify({ images })
-    })
-
-    if (!res.ok) throw new Error("Failed to add images")
-
-    revalidateGallery(id)
+    const result = await sendToWorker(`/albums/${id}/images`, "POST", "Could not add the photos", { images })
+    if (result.ok) revalidateGallery(id)
+    return result
 }
 
-export async function deleteImageFromAlbum(id: string, imageUrl: string): Promise<void> {
-    await requireAdminAuth()
+export async function deleteImageFromAlbum(id: string, imageUrl: string): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
 
-    if (!WORKER_URL) throw new Error("Worker URL not configured")
-
-    const res = await fetch(`${WORKER_URL}/albums/${id}/images/${encodeURIComponent(imageUrl)}`, {
-        method: "DELETE",
-        headers: {
-            "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
-        }
-    })
-
-    if (!res.ok) throw new Error("Failed to delete image")
-
-    revalidateGallery(id)
+    const result = await sendToWorker(`/albums/${id}/images/${encodeURIComponent(imageUrl)}`, "DELETE", "Could not remove the photo")
+    if (result.ok) revalidateGallery(id)
+    return result
 }
 
-export async function reorderAlbumImages(id: string, images: GalleryImage[]): Promise<void> {
-    await requireAdminAuth()
+/** Replaces the album's whole photo list: `images` must be complete and current. */
+export async function reorderAlbumImages(id: string, images: GalleryImage[]): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
 
-    if (!WORKER_URL) throw new Error("Worker URL not configured")
-
-    const res = await fetch(`${WORKER_URL}/albums/${id}`, {
-        method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${process.env.CLOUDFLARE_WORKER_SECRET}`
-        },
-        body: JSON.stringify({ images, image_count: images.length })
-    })
-
-    if (!res.ok) throw new Error("Failed to reorder images")
-
-    revalidateGallery(id)
+    const result = await sendToWorker(`/albums/${id}`, "PATCH", "Could not save the photo order", { images, image_count: images.length })
+    if (result.ok) revalidateGallery(id)
+    return result
 }

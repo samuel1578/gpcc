@@ -1,4 +1,4 @@
-import { LOGIN_EXPIRED, actionFailure, type ActionResult } from "@/lib/action-result"
+import { LOGIN_EXPIRED, actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
 
 /** The upload route checks auth before reading the body, so an empty POST only tests the login. */
 async function isLoginExpired(): Promise<boolean> {
@@ -8,6 +8,12 @@ async function isLoginExpired(): Promise<boolean> {
     } catch {
         return false
     }
+}
+
+/** Explain a call that ended without a result from the server. */
+export async function unconfirmedFailure(): Promise<ActionFailure> {
+    if (await isLoginExpired()) return LOGIN_EXPIRED
+    return actionFailure("No confirmation from the server. Check your connection and whether the change was saved.")
 }
 
 /**
@@ -24,6 +30,5 @@ export async function runAction(call: () => Promise<ActionResult | undefined>): 
         console.error("Admin action failed:", error instanceof Error ? error.message : "unknown error")
     }
 
-    if (await isLoginExpired()) return LOGIN_EXPIRED
-    return actionFailure("No confirmation from the server. Check your connection and whether the change was saved.")
+    return unconfirmedFailure()
 }

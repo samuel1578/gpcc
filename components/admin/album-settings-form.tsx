@@ -6,6 +6,7 @@ import Image from "next/image"
 import { Loader2, Save, Upload, X } from "lucide-react"
 import { toast } from "sonner"
 import { updateAlbum, type Album } from "@/lib/actions/gallery"
+import { enqueueAlbumSave } from "@/lib/album-images"
 import { runAction } from "@/lib/run-action"
 import { uploadToR2 } from "@/lib/upload"
 
@@ -61,7 +62,7 @@ export function AlbumSettingsForm({ album }: AlbumSettingsFormProps) {
             visible: formData.get("visible") === "true",
         }
 
-        const result = await runAction(() => updateAlbum(album.id, data))
+        const result = await enqueueAlbumSave(album.id, () => runAction(() => updateAlbum(album.id, data)))
         if (result.ok) {
             toast.success("Album settings updated")
             router.refresh()
