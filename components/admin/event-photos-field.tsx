@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { useFormContext, useWatch } from "react-hook-form"
-import { AlertCircle, ArrowLeft, ArrowRight, Check, GripVertical, ImageIcon, RotateCcw, X } from "lucide-react"
+import { AlertCircle, ArrowLeft, ArrowRight, Check, GripVertical, ImageIcon, Plus, RotateCcw, X } from "lucide-react"
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core"
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
@@ -30,9 +31,16 @@ function photoCount(count: number): string {
     return `${count} ${count === 1 ? "photo" : "photos"}`
 }
 
+interface EventPhotosFieldProps {
+    disabled: boolean
+    /** The event as stored; absent until its first save. */
+    savedEvent?: { id: string; hasCollection: boolean }
+}
+
 /** Links the event to a gallery collection and picks its highlights. Must be inside the event form. */
-export function EventPhotosField({ disabled }: { disabled: boolean }) {
-    const { control, setValue, formState: { errors } } = useFormContext<EventFormValues>()
+export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps) {
+    const router = useRouter()
+    const { control, setValue, formState: { errors, isDirty } } = useFormContext<EventFormValues>()
     const albumId = useWatch({ control, name: "gallery_album_id" }) ?? null
     const highlights = useWatch({ control, name: "photo_highlights" }) ?? []
 
@@ -92,6 +100,12 @@ export function EventPhotosField({ disabled }: { disabled: boolean }) {
         setAnnouncement(`Photo moved to position ${to + 1} of ${highlights.length}`)
     }
 
+    function createCollection() {
+        if (!savedEvent) return
+        if (isDirty && !confirm("This event has unsaved changes. Leave without saving them?")) return
+        router.push(`/admin/gallery/new?eventId=${savedEvent.id}`)
+    }
+
     const retry = () => setAttempt((current) => current + 1)
     const albumUrls = album.status === "found" ? new Set(album.album.images.map(({ url }) => url)) : null
     const isListed = options.status === "found" && options.albums.some(({ id }) => id === albumId)
@@ -135,6 +149,15 @@ export function EventPhotosField({ disabled }: { disabled: boolean }) {
                     <p className="text-sm text-ink-muted">There are no gallery collections yet.</p>
                 ))}
             </div>
+
+            {!albumId && !savedEvent?.hasCollection && (
+                <div className="space-y-2">
+                    <Button type="button" variant="outline" disabled={disabled || !savedEvent} onClick={createCollection}>
+                        <Plus /> Create collection from this event
+                    </Button>
+                    {!savedEvent && <p className="text-xs text-ink-muted">Save the event first, then create its collection from the edit page.</p>}
+                </div>
+            )}
 
             {albumId && album.status === "found" && !album.album.visible && (
                 <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-700">

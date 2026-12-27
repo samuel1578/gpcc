@@ -81,12 +81,10 @@ export async function ensureSpotlightAlbum(): Promise<string> {
     formData.append("span", "")
     formData.append("cover_url", "")
 
-    throwIfFailed(await createAlbum(formData))
-
-    // The Worker's create response is not documented here, so look the id up.
-    const newId = await findSpotlightAlbumId()
-    if (!newId) throw new Error("Spotlight album not found after creating it")
-    return newId
+    const created = await createAlbum(formData)
+    if (!created.ok) throw new Error(created.error)
+    if (!created.albumId) throw new Error("Spotlight album not found after creating it")
+    return created.albumId
 }
 
 /**

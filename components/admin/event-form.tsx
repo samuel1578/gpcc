@@ -440,7 +440,10 @@ export function EventForm({ initialData }: EventFormProps) {
                             )}
                         </Card>
 
-                        <EventPhotosField disabled={isLoading} />
+                        <EventPhotosField
+                            disabled={isLoading}
+                            savedEvent={initialData ? { id: initialData.id, hasCollection: initialData.gallery_album_id !== null } : undefined}
+                        />
                     </div>
 
                     {/* Right Column - Dates, Poster, Settings */}

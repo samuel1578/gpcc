@@ -3,12 +3,15 @@
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
+import Link from "next/link"
 import { Loader2, Save, ChevronLeft, Upload, X } from "lucide-react"
 import { toast } from "sonner"
+import { createEventAlbum, type CreateEventAlbumResult } from "@/lib/actions/event-gallery"
 import { createAlbum } from "@/lib/actions/gallery"
 import { runAction } from "@/lib/run-action"
 import { uploadToR2 } from "@/lib/upload"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -22,13 +25,19 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 
-export function AlbumForm() {
+interface AlbumFormProps {
+    /** Create a hidden album for this event and link the two. */
+    event?: { id: string; title: string; collectionTitle: string }
+}
+
+export function AlbumForm({ event: linkedEvent }: AlbumFormProps) {
     const router = useRouter()
     const [isLoading, setIsLoading] = useState(false)
     const [coverPreview, setCoverPreview] = useState<string | null>(null)
     const [coverUrl, setCoverUrl] = useState("")
     const [isUploading, setIsUploading] = useState(false)
     const isSubmitting = useRef(false)
+    const [unlinked, setUnlinked] = useState<{ albumId: string | null; problem: string } | null>(null)
 
     async function handleCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0]
@@ -54,7 +63,9 @@ export function AlbumForm() {
         setIsLoading(true)
 
         const formData = new FormData(event.currentTarget)
-        const result = await runAction(() => createAlbum(formData))
+        const result = await runAction<CreateEventAlbumResult>(() =>
+            linkedEvent ? createEventAlbum(linkedEvent.id, formData) : createAlbum(formData)
+        )
 
         if (!result.ok) {
             toast.error("Failed to create album", { description: result.error })
@@ -63,10 +74,38 @@ export function AlbumForm() {
             return
         }
 
-        // Stay locked: the form is still on screen until the list has loaded.
+        // Stay locked from here on: the album exists.
+        if (result.problem) {
+            setUnlinked({ albumId: result.albumId, problem: result.problem })
+            setIsLoading(false)
+            return
+        }
+        if (linkedEvent) {
+            toast.success("Collection created and linked", { description: "Upload photos here, then choose highlights on the event." })
+            router.push(`/admin/gallery/${result.albumId}`)
+            return
+        }
+
         toast.success("Album created successfully")
         router.push("/admin/gallery")
         router.refresh()
+    }
+
+    if (linkedEvent && unlinked) {
+        return (
+            <Alert>
+                <AlertTitle>Collection created, but not linked</AlertTitle>
+                <AlertDescription>
+                    <p>{unlinked.problem} Do not create it again. Open the event and choose the collection under Photos.</p>
+                    <div className="mt-3 flex flex-wrap gap-4 font-semibold text-red-600 underline">
+                        <Link href={`/admin/events/${linkedEvent.id}/edit`}>Open the event</Link>
+                        <Link href={unlinked.albumId ? `/admin/gallery/${unlinked.albumId}` : "/admin/gallery"}>
+                            {unlinked.albumId ? "Open the collection" : "Open the gallery list"}
+                        </Link>
+                    </div>
+                </AlertDescription>
+            </Alert>
+        )
     }
 
     return (
@@ -101,7 +140,7 @@ export function AlbumForm() {
                         ) : (
                             <Save className="h-4 w-4" />
                         )}
-                        Create Album
+                        {linkedEvent ? "Create and Link" : "Create Album"}
                     </Button>
                 </div>
             </div>
@@ -116,6 +155,7 @@ export function AlbumForm() {
                                     id="title"
                                     name="title"
                                     placeholder="Sunday Worship 2025"
+                                    defaultValue={linkedEvent?.collectionTitle}
                                     required
                                     className="bg-white/50"
                                 />
@@ -183,18 +223,24 @@ export function AlbumForm() {
                                 </Select>
                             </div>
 
-                            <div className="flex items-center justify-between rounded-xl border border-black/5 p-4">
-                                <div className="space-y-0.5">
-                                    <Label htmlFor="visible" className="text-sm font-medium">Visible</Label>
-                                    <p className="text-xs text-ink-muted">Show this album in the gallery.</p>
+                            {linkedEvent ? (
+                                <p className="rounded-xl border border-black/5 p-4 text-xs text-ink-muted">
+                                    This collection starts hidden and is linked to &ldquo;{linkedEvent.title}&rdquo;. Make it visible once its photos are ready.
+                                </p>
+                            ) : (
+                                <div className="flex items-center justify-between rounded-xl border border-black/5 p-4">
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="visible" className="text-sm font-medium">Visible</Label>
+                                        <p className="text-xs text-ink-muted">Show this album in the gallery.</p>
+                                    </div>
+                                    <Switch
+                                        id="visible"
+                                        name="visible"
+                                        value="true"
+                                        defaultChecked
+                                    />
                                 </div>
-                                <Switch
-                                    id="visible"
-                                    name="visible"
-                                    value="true"
-                                    defaultChecked
-                                />
-                            </div>
+                            )}
                         </div>
                     </Card>
                 </div>

@@ -2,8 +2,10 @@
 
 import { revalidateGallery } from "@/lib/cache"
 import { denyNonAdmin } from "@/lib/auth/deny-non-admin"
-import { actionFailure, type ActionResult } from "@/lib/action-result"
-import { ALBUM_ID_PATTERN, readError, type AlbumListRead, type AlbumOptionsRead, type AlbumRead } from "@/lib/gallery-read"
+import { actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
+import { clearAlbumLinks, readLinkedEvents, type LinkedEvent } from "@/lib/album-links"
+import { findCreatedAlbumId, findTitleConflict, isUsableAlbumTitle } from "@/lib/album-titles"
+import { ALBUM_ID_PATTERN, readError, type AlbumListRead, type AlbumOptionsRead, type AlbumRead, type GalleryReadError } from "@/lib/gallery-read"
 import { readAlbum, readAlbums } from "@/lib/gallery-worker"
 import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 
@@ -27,8 +29,14 @@ export type Album = {
 /** Album fields that can be saved without touching its photos. */
 export type AlbumSettings = Pick<Album, "title" | "span" | "cover_url" | "visible">
 
+/** `albumId` is null when the album exists but its id could not be determined. */
+export type CreateAlbumResult = { ok: true; albumId: string | null } | ActionFailure
+
+/** `warning` is set when the album is gone but events may still point to it. */
+export type DeleteAlbumResult = { ok: true; warning?: string } | ActionFailure
+
 /** Send a change to the Worker. `failure` starts the message shown to the admin. */
-async function sendToWorker(path: string, method: "POST" | "PATCH" | "DELETE", failure: string, body?: object): Promise<ActionResult> {
+async function requestWorker(path: string, method: "POST" | "PATCH" | "DELETE", failure: string, body?: object): Promise<{ ok: true; reply: unknown } | ActionFailure> {
     if (!WORKER_URL) return actionFailure(`${failure}: the gallery service is not configured.`)
 
     try {
@@ -40,7 +48,8 @@ async function sendToWorker(path: string, method: "POST" | "PATCH" | "DELETE", f
             },
             body: body ? JSON.stringify(body) : undefined
         })
-        if (res.ok) return { ok: true }
+        // The change is done; an unreadable reply does not undo it.
+        if (res.ok) return { ok: true, reply: await res.json().catch(() => null) }
 
         console.error("Gallery Worker rejected a change:", method, res.status)
         return actionFailure(`${failure}: the gallery service returned an error (${res.status}).`)
@@ -48,6 +57,18 @@ async function sendToWorker(path: string, method: "POST" | "PATCH" | "DELETE", f
         console.error("Gallery Worker unreachable:", method)
         return actionFailure(`${failure}: the gallery service could not be reached.`)
     }
+}
+
+async function sendToWorker(...args: Parameters<typeof requestWorker>): Promise<ActionResult> {
+    const result = await requestWorker(...args)
+    return result.ok ? { ok: true } : result
+}
+
+/** The album id in a create reply, if it has one. The reply's shape is not documented. */
+function albumIdFromReply(reply: unknown): string | null {
+    if (typeof reply !== "object" || reply === null) return null
+    const source = "album" in reply && typeof reply.album === "object" && reply.album !== null ? reply.album : reply
+    return "id" in source && typeof source.id === "string" && ALBUM_ID_PATTERN.test(source.id) ? source.id : null
 }
 
 // Admin reads are uncached: spotlight mutations read, modify and write back.
@@ -78,18 +99,45 @@ export async function getAlbumById(id: string): Promise<AlbumRead> {
     return readAlbum(id, { cache: "no-store" })
 }
 
-export async function createAlbum(formData: FormData): Promise<ActionResult> {
+export async function createAlbum(formData: FormData): Promise<CreateAlbumResult> {
     const denied = await denyNonAdmin()
     if (denied) return denied
 
-    const title = formData.get("title") as string
+    const title = String(formData.get("title") ?? "").trim()
     const span = formData.get("span") as string
     const cover_url = formData.get("cover_url") as string
     const visible = formData.get("visible") === "true"
 
-    const result = await sendToWorker("/albums", "POST", "Could not create the album", { title, span, cover_url, visible })
-    if (result.ok) revalidateGallery()
-    return result
+    if (!isUsableAlbumTitle(title)) return actionFailure("The title needs at least one letter (A-Z) or number.")
+
+    // Ids come from titles, so a repeated title might overwrite an album.
+    const before = await getAlbums()
+    if (before.status === "error") {
+        if (before.code === "unauthorized") return { ok: false, code: before.code, error: before.error }
+        return actionFailure("The existing albums could not be checked, so nothing was created. Please try again.")
+    }
+    const conflict = findTitleConflict(title, before.albums)
+    if (conflict) {
+        return actionFailure(`"${conflict.title}" (${conflict.id}) already uses this name. Choose a different title, for example with the year.`)
+    }
+
+    const result = await requestWorker("/albums", "POST", "Could not create the album", { title, span, cover_url, visible })
+    if (!result.ok) return result
+
+    // Trust the returned id unless the album list shows that it is something else.
+    const replyId = albumIdFromReply(result.reply)
+    // A returned id that was already in use means the Worker reused an album.
+    if (before.albums.some(({ id }) => id === replyId)) {
+        revalidateGallery(replyId ?? undefined)
+        return { ok: true, albumId: null }
+    }
+    const after = await getAlbums()
+    const albumId = after.status === "error" || after.albums.some(({ id }) => id === replyId)
+        ? replyId
+        : findCreatedAlbumId(title, before.albums, after.albums)
+
+    revalidateGallery(albumId ?? undefined)
+    return { ok: true, albumId }
 }
 
 export async function updateAlbum(id: string, data: Partial<AlbumSettings>): Promise<ActionResult> {
@@ -103,13 +151,29 @@ export async function updateAlbum(id: string, data: Partial<AlbumSettings>): Pro
     return result
 }
 
-export async function deleteAlbum(id: string): Promise<ActionResult> {
+/** Events to name before an album is deleted. */
+export async function getLinkedEvents(albumId: string): Promise<{ status: "found"; events: LinkedEvent[] } | GalleryReadError> {
+    const denied = await denyNonAdmin()
+    if (denied) return readError(denied)
+
+    const events = await readLinkedEvents(albumId)
+    if (!events) return readError(actionFailure("The events linked to this album could not be loaded. Nothing was deleted."))
+    return { status: "found", events }
+}
+
+export async function deleteAlbum(id: string): Promise<DeleteAlbumResult> {
     const denied = await denyNonAdmin()
     if (denied) return denied
 
     const result = await sendToWorker(`/albums/${encodeURIComponent(id)}`, "DELETE", "Could not delete the album")
-    if (result.ok) revalidateGallery(id)
-    return result
+    if (!result.ok) return result
+
+    revalidateGallery(id)
+    if (await clearAlbumLinks(id)) return { ok: true }
+    return {
+        ok: true,
+        warning: "Some events may still be linked to it. Their pages show no photos. Open each event and choose \"No collection\".",
+    }
 }
 
 export async function addImagesToAlbum(id: string, images: GalleryImage[]): Promise<ActionResult> {

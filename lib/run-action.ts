@@ -23,7 +23,7 @@ async function unconfirmedFailure(): Promise<ActionFailure> {
  * Without a session, the proxy redirects the request to the login page, so the
  * call rejects or resolves to undefined instead of returning a result.
  */
-export async function runAction(call: () => Promise<ActionResult | undefined>): Promise<ActionResult> {
+export async function runAction<T extends ActionResult>(call: () => Promise<T | undefined>): Promise<T | ActionFailure> {
     try {
         const result = await call()
         if (result) return result

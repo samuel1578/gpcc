@@ -15,8 +15,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { updateAlbum, deleteAlbum, type Album } from "@/lib/actions/gallery"
-import { runAction } from "@/lib/run-action"
+import { updateAlbum, deleteAlbum, getLinkedEvents, type Album } from "@/lib/actions/gallery"
+import { runAction, runRead } from "@/lib/run-action"
 
 interface AlbumActionsProps {
     album: Album
@@ -39,17 +39,30 @@ export function AlbumActions({ album }: AlbumActionsProps) {
     }
 
     async function onDelete() {
-        if (!confirm("Are you sure you want to delete this album? This action cannot be undone.")) {
+        setIsLoading(true)
+        const linked = await runRead(() => getLinkedEvents(album.id))
+        if (linked.status === "error") {
+            toast.error("Album not deleted", { description: linked.error })
+            setIsLoading(false)
             return
         }
 
-        setIsLoading(true)
+        const titles = linked.events.map(({ title }) => `- ${title}`).join("\n")
+        const effect = titles
+            ? `\n\nThese events are linked to it and will lose their photo highlights and gallery button:\n${titles}`
+            : ""
+        if (!confirm(`Are you sure you want to delete "${album.title}"? This action cannot be undone.${effect}`)) {
+            setIsLoading(false)
+            return
+        }
+
         const result = await runAction(() => deleteAlbum(album.id))
-        if (result.ok) {
-            toast.success("Album deleted")
-            router.refresh()
-        } else {
+        if (!result.ok) {
             toast.error("Delete failed", { description: result.error })
+        } else {
+            if (result.warning) toast.warning("Album deleted", { description: result.warning, duration: Infinity, closeButton: true })
+            else toast.success("Album deleted")
+            router.refresh()
         }
         setIsLoading(false)
     }
