@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { updateAlbum, deleteAlbum, type Album } from "@/lib/actions/gallery"
+import { runAction } from "@/lib/run-action"
 
 interface AlbumActionsProps {
     album: Album
@@ -26,17 +27,15 @@ export function AlbumActions({ album }: AlbumActionsProps) {
     const [isLoading, setIsLoading] = useState(false)
 
     async function onToggleVisibility() {
-        try {
-            setIsLoading(true)
-            await updateAlbum(album.id, { visible: !album.visible })
+        setIsLoading(true)
+        const result = await runAction(() => updateAlbum(album.id, { visible: !album.visible }))
+        if (result.ok) {
             toast.success(album.visible ? "Album hidden" : "Album visible")
             router.refresh()
-        } catch (error: any) {
-            console.error("Toggle visibility error:", error)
-            toast.error("Action failed", { description: error.message })
-        } finally {
-            setIsLoading(false)
+        } else {
+            toast.error("Action failed", { description: result.error })
         }
+        setIsLoading(false)
     }
 
     async function onDelete() {
@@ -44,16 +43,15 @@ export function AlbumActions({ album }: AlbumActionsProps) {
             return
         }
 
-        try {
-            setIsLoading(true)
-            await deleteAlbum(album.id)
+        setIsLoading(true)
+        const result = await runAction(() => deleteAlbum(album.id))
+        if (result.ok) {
             toast.success("Album deleted")
             router.refresh()
-        } catch (error: any) {
-            toast.error("Delete failed", { description: error.message })
-        } finally {
-            setIsLoading(false)
+        } else {
+            toast.error("Delete failed", { description: result.error })
         }
+        setIsLoading(false)
     }
 
     return (

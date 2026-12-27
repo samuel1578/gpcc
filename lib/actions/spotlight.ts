@@ -62,12 +62,13 @@ export async function ensureSpotlightAlbum(): Promise<string> {
     formData.append("span", "")
     formData.append("cover_url", "")
 
-    // Note: createAlbum in gallery.ts redirects to /admin/gallery.
-    // This will interrupt the current execution if the album needs to be created.
-    await createAlbum(formData)
+    const created = await createAlbum(formData)
+    if (!created.ok) throw new Error(created.error)
 
-    // This line may not be reached due to the redirect in createAlbum
-    return ""
+    // The Worker's create response is not documented here, so look the id up.
+    const newAlbum = (await getAlbums()).find(a => a.title === SPOTLIGHT_ALBUM_TITLE)
+    if (!newAlbum) throw new Error("Spotlight album not found after creating it")
+    return newAlbum.id
 }
 
 /**

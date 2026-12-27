@@ -1,11 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Loader2, Save, ChevronLeft, Upload, X } from "lucide-react"
 import { toast } from "sonner"
 import { createAlbum } from "@/lib/actions/gallery"
+import { runAction } from "@/lib/run-action"
 import { uploadToR2 } from "@/lib/upload"
 
 import { Button } from "@/components/ui/button"
@@ -27,6 +28,7 @@ export function AlbumForm() {
     const [coverPreview, setCoverPreview] = useState<string | null>(null)
     const [coverUrl, setCoverUrl] = useState("")
     const [isUploading, setIsUploading] = useState(false)
+    const isSubmitting = useRef(false)
 
     async function handleCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0]
@@ -46,21 +48,25 @@ export function AlbumForm() {
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        // State updates too late to stop a fast second submit.
+        if (isSubmitting.current) return
+        isSubmitting.current = true
         setIsLoading(true)
 
         const formData = new FormData(event.currentTarget)
+        const result = await runAction(() => createAlbum(formData))
 
-        try {
-            await createAlbum(formData)
-            toast.success("Album created successfully")
-            router.push("/admin/gallery")
-            router.refresh()
-        } catch (error: any) {
-            console.error("Album creation error:", error)
-            toast.error("Failed to create album")
-        } finally {
+        if (!result.ok) {
+            toast.error("Failed to create album", { description: result.error })
+            isSubmitting.current = false
             setIsLoading(false)
+            return
         }
+
+        // Stay locked: the form is still on screen until the list has loaded.
+        toast.success("Album created successfully")
+        router.push("/admin/gallery")
+        router.refresh()
     }
 
     return (
