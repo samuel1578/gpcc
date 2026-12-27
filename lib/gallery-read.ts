@@ -10,6 +10,10 @@ export type GalleryReadError = { status: "error" } & Omit<ActionFailure, "ok">
 export type AlbumRead = { status: "found"; album: Album } | { status: "not_found" } | GalleryReadError
 export type AlbumListRead = { status: "found"; albums: Album[] } | GalleryReadError
 
+/** What the event form needs to offer a collection. */
+export type AlbumOption = Pick<Album, "id" | "title" | "visible" | "image_count">
+export type AlbumOptionsRead = { status: "found"; albums: AlbumOption[] } | GalleryReadError
+
 export function readError({ code, error }: ActionFailure): GalleryReadError {
     return { status: "error", code, error }
 }

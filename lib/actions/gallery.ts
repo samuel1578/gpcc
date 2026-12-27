@@ -3,8 +3,9 @@
 import { revalidateGallery } from "@/lib/cache"
 import { denyNonAdmin } from "@/lib/auth/deny-non-admin"
 import { actionFailure, type ActionResult } from "@/lib/action-result"
-import { readError, type AlbumListRead, type AlbumRead } from "@/lib/gallery-read"
+import { ALBUM_ID_PATTERN, readError, type AlbumListRead, type AlbumOptionsRead, type AlbumRead } from "@/lib/gallery-read"
 import { readAlbum, readAlbums } from "@/lib/gallery-worker"
+import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 
 const WORKER_URL = process.env.CLOUDFLARE_WORKER_URL
 
@@ -55,6 +56,19 @@ export async function getAlbums(): Promise<AlbumListRead> {
     if (denied) return readError(denied)
 
     return readAlbums({ cache: "no-store" })
+}
+
+/** Collections an event can link to: hidden ones included, the spotlight excluded. */
+export async function getAlbumOptions(): Promise<AlbumOptionsRead> {
+    const list = await getAlbums()
+    if (list.status === "error") return list
+
+    return {
+        status: "found",
+        albums: list.albums
+            .filter(({ id, title }) => title !== SPOTLIGHT_ALBUM_TITLE && ALBUM_ID_PATTERN.test(id))
+            .map(({ id, title, visible, image_count }) => ({ id, title, visible, image_count })),
+    }
 }
 
 export async function getAlbumById(id: string): Promise<AlbumRead> {

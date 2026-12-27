@@ -26,6 +26,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Card } from "@/components/ui/card"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { EventPhotosField } from "@/components/admin/event-photos-field"
 import { ImageUpload } from "@/components/admin/image-upload"
 import {
     Select,
@@ -51,6 +53,7 @@ function slugify(text: string) {
 export function EventForm({ initialData }: EventFormProps) {
     const router = useRouter()
     const [isLoading, setIsLoading] = useState(false)
+    const [saveError, setSaveError] = useState<string | null>(null)
 
     const form = useForm<EventFormValues>({
         resolver: zodResolver(eventSchema),
@@ -72,6 +75,8 @@ export function EventForm({ initialData }: EventFormProps) {
                 schedule: Array.isArray(initialData.schedule) ? initialData.schedule : [],
                 gallery: Array.isArray(initialData.gallery) ? initialData.gallery : [],
                 cover_image: initialData.cover_image || null,
+                gallery_album_id: initialData.gallery_album_id,
+                photo_highlights: initialData.photo_highlights,
             }
             : {
                 title: "",
@@ -90,6 +95,8 @@ export function EventForm({ initialData }: EventFormProps) {
                 schedule: [],
                 gallery: [],
                 cover_image: null,
+                gallery_album_id: null,
+                photo_highlights: [],
             },
     })
 
@@ -108,10 +115,12 @@ export function EventForm({ initialData }: EventFormProps) {
 
     async function onSubmit(values: EventFormValues) {
         setIsLoading(true)
+        setSaveError(null)
         const result = await runAction(() => initialData ? updateEvent(initialData.id, values) : createEvent(values))
         setIsLoading(false)
 
         if (!result.ok) {
+            setSaveError(result.error)
             toast.error("Save failed", { description: result.error })
             return
         }
@@ -159,6 +168,13 @@ export function EventForm({ initialData }: EventFormProps) {
                         </Button>
                     </div>
                 </div>
+
+                {saveError && (
+                    <Alert variant="destructive">
+                        <AlertTitle>The event was not saved</AlertTitle>
+                        <AlertDescription>{saveError} Your changes are still in the form.</AlertDescription>
+                    </Alert>
+                )}
 
                 <div className="grid gap-8 lg:grid-cols-3">
                     {/* Left Column - Main Form Fields */}
@@ -423,6 +439,8 @@ export function EventForm({ initialData }: EventFormProps) {
                                 </div>
                             )}
                         </Card>
+
+                        <EventPhotosField disabled={isLoading} />
                     </div>
 
                     {/* Right Column - Dates, Poster, Settings */}
