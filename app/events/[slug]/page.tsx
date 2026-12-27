@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { format } from "date-fns"
 import { AdaptivePoster } from "../adaptive-poster"
+import { PhotoHighlights } from "../_components/photo-highlights"
 
 export const revalidate = 86400
 export const dynamicParams = true
@@ -257,6 +258,8 @@ function SeasonEventLayout({ event, dateLabel, scheduleItems }: LayoutProps) {
                         </div>
                     )}
                 </div>
+
+                <PhotoHighlights event={event} theme="dark" />
             </div>
         </div>
     )
@@ -401,6 +404,8 @@ function WeekEventLayout({ event, dateLabel, scheduleItems }: LayoutProps) {
                         </div>
                     </div>
                 </div>
+
+                <PhotoHighlights event={event} theme="light" />
             </div>
         </div>
     )

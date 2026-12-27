@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { ALBUM_ID_PATTERN } from "@/lib/gallery-read"
+import { ALBUM_ID_PATTERN, type AlbumRead } from "@/lib/gallery-read"
 import type { Event, PhotoHighlight } from "@/lib/types/database"
 
 export const MAX_HIGHLIGHTS = 8
@@ -41,4 +41,24 @@ export function readEventPhotos(event: Partial<Record<keyof EventPhotos, unknown
 
 export function sameHighlights(a: PhotoHighlight[], b: PhotoHighlight[]): boolean {
     return a.length === b.length && a.every(({ url, alt }, index) => url === b[index].url && alt === b[index].alt)
+}
+
+export type PublicEventPhotos = {
+    photos: PhotoHighlight[]
+    /** Set only when the linked collection is public. */
+    galleryHref: string | null
+}
+
+/** Decide what an event page may show. Nothing else about the album leaves the server. */
+export function resolveEventPhotos(title: string, highlights: PhotoHighlight[], read: AlbumRead): PublicEventPhotos {
+    if (read.status === "not_found") return { photos: [], galleryHref: null }
+
+    // During an outage the saved highlights are the best information available.
+    const stored = read.status === "found" ? new Set(read.album.images.map(({ url }) => url)) : null
+    const photos = highlights
+        .filter(({ url }) => !stored || stored.has(url))
+        .map(({ url, alt }, index) => ({ url, alt: alt || `Photo ${index + 1} from ${title}` }))
+
+    const isPublic = read.status === "found" && read.album.visible
+    return { photos, galleryHref: isPublic ? `/gallery/${read.album.id}` : null }
 }
