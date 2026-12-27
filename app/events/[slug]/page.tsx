@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation"
 import { getEventBySlug, getPublishedEvents } from "@/lib/data/events"
 import { Reveal, RevealStagger } from "@/components/motion/reveal"
-import { Calendar, MapPin, Clock, BookOpen, Sparkles, ChevronLeft } from "lucide-react"
+import { Calendar, MapPin, Clock, BookOpen, ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { format } from "date-fns"
 import { AdaptivePoster } from "../adaptive-poster"
 import { PhotoHighlights } from "../_components/photo-highlights"
+import { PosterFrame } from "../_components/poster-frame"
+import { getImageSize, type ImageSize } from "@/lib/image-size"
 
 export const revalidate = 86400
 export const dynamicParams = true
@@ -55,6 +57,7 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
         notFound()
     }
 
+    const posterSize = await getImageSize(event.cover_image)
     const startDate = event.start_date ? new Date(event.start_date) : null
     const endDate = event.end_date ? new Date(event.end_date) : null
     const isValidStart = startDate && !isNaN(startDate.getTime())
@@ -84,6 +87,7 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
             <SeasonEventLayout
                 event={event}
                 dateLabel={formatEventDateRange()}
+                posterSize={posterSize}
                 scheduleItems={scheduleItems}
             />
         )
@@ -93,6 +97,7 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
         <WeekEventLayout
             event={event}
             dateLabel={formatEventDateRange()}
+            posterSize={posterSize}
             scheduleItems={scheduleItems}
         />
     )
@@ -104,12 +109,13 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
 interface LayoutProps {
     event: any
     dateLabel: string
+    posterSize: ImageSize | null
     scheduleItems: any[]
 }
 
-function SeasonEventLayout({ event, dateLabel, scheduleItems }: LayoutProps) {
+function SeasonEventLayout({ event, dateLabel, posterSize, scheduleItems }: LayoutProps) {
     return (
-        <div className="min-h-screen bg-[#0f1419] text-white/90 pb-24 pt-20">
+        <div className="min-h-screen bg-[#0f1419] text-white/90 pb-24 pt-[calc(var(--header-height)+2.5rem)]">
             {/* Ambient Background Glow */}
             {event.cover_image && (
                 <div className="absolute inset-0 h-[60vh] w-full overflow-hidden pointer-events-none opacity-20 filter blur-3xl">
@@ -129,24 +135,13 @@ function SeasonEventLayout({ event, dateLabel, scheduleItems }: LayoutProps) {
                 <div className="grid gap-12 lg:grid-cols-12 items-center">
                     {/* Poster Side */}
                     <Reveal className="lg:col-span-5 flex justify-center">
-                        <div className="relative aspect-[3/4] w-full max-w-[420px] rounded-3xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 bg-white/5 group">
-                            {event.cover_image ? (
-                                <img
-                                    src={event.cover_image}
-                                    alt={event.title}
-                                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-white/5 text-white/40">
-                                    <Calendar className="h-16 w-16" />
-                                </div>
-                            )}
-                            {event.featured && (
-                                <span className="absolute top-4 left-4 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest bg-red-600 text-white px-3 py-1 rounded-full shadow-lg">
-                                    <Sparkles className="h-3 w-3" /> Featured Campaign
-                                </span>
-                            )}
-                        </div>
+                        <PosterFrame
+                            src={event.cover_image}
+                            alt={event.title}
+                            size={posterSize}
+                            badge={event.featured ? "Featured Campaign" : null}
+                            theme="dark"
+                        />
                     </Reveal>
 
                     {/* Meta & Storytelling Side */}
@@ -268,9 +263,9 @@ function SeasonEventLayout({ event, dateLabel, scheduleItems }: LayoutProps) {
 /* ==========================================================================
    WEEK EVENT LAYOUT: Schedule-focused, daily timeline agenda sections
    ========================================================================== */
-function WeekEventLayout({ event, dateLabel, scheduleItems }: LayoutProps) {
+function WeekEventLayout({ event, dateLabel, posterSize, scheduleItems }: LayoutProps) {
     return (
-        <div className="min-h-screen bg-[#f5f3ee] text-ink pb-24 pt-20">
+        <div className="min-h-screen bg-[#f5f3ee] text-ink pb-24 pt-[calc(var(--header-height)+2.5rem)]">
             <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-16">
                 {/* Back Button */}
                 <Reveal>
@@ -286,6 +281,7 @@ function WeekEventLayout({ event, dateLabel, scheduleItems }: LayoutProps) {
                         <AdaptivePoster
                             src={event.cover_image}
                             alt={event.title}
+                            size={posterSize}
                             featured={event.featured}
                         />
                     </Reveal>

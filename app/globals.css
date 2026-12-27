@@ -62,6 +62,25 @@
   /* Page background — fixed image-ready, with neutral fallback */
   --page-bg-image: url('/images/media/stay.jpg');
   --page-bg-color: #f5f3ee;
+
+  /* Fixed site header. Pages use it to start below the header. */
+  --header-height: 72px;
+
+  @media (min-width: 1024px) {
+    --header-height: 80px;
+  }
+
+  @media (min-width: 1280px) {
+    --header-height: 92px;
+  }
+
+  @media (min-width: 1536px) {
+    --header-height: 100px;
+  }
+
+  @media (min-width: 2200px) {
+    --header-height: 108px;
+  }
 }
 
 @theme inline {

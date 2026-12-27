@@ -1,98 +1,75 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { Calendar, Sparkles, Maximize2 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
+import { Maximize2, X } from "lucide-react"
 import {
     Dialog,
-    DialogContent,
     DialogDescription,
+    DialogOverlay,
+    DialogPortal,
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
+import type { ImageSize } from "@/lib/image-size"
+import { PosterFrame } from "./_components/poster-frame"
 
-type Orientation = "portrait" | "landscape" | null
-
-export function AdaptivePoster({
-    src,
-    alt,
-    featured,
-}: {
+interface AdaptivePosterProps {
     src?: string | null
     alt: string
+    size: ImageSize | null
     featured?: boolean
-}) {
-    const [orientation, setOrientation] = useState<Orientation>(null)
-    const imgRef = useRef<HTMLImageElement>(null)
+}
 
-    const detect = (img: HTMLImageElement) => {
-        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-            setOrientation(img.naturalWidth >= img.naturalHeight ? "landscape" : "portrait")
-        }
-    }
-
-    // Handles the case where the image is already cached and `complete`
-    // by the time this component mounts — onLoad will never fire for it.
-    useEffect(() => {
-        const img = imgRef.current
-        if (img && img.complete) {
-            detect(img)
-        }
-    }, [src])
-
-    const isLandscape = orientation === "landscape"
+/** Shows the whole poster and enlarges it on click. */
+export function AdaptivePoster({ src, alt, size, featured }: AdaptivePosterProps) {
+    // As large as the screen allows, leaving room above for the close button.
+    const enlargedWidth = size
+        ? `min(calc(100vw - 2rem), calc((100dvh - 7rem) * ${size.width / size.height}))`
+        : undefined
 
     return (
         <Dialog>
-            <DialogTrigger asChild>
-                <div
-                    className={cn(
-                        "relative w-full rounded-3xl overflow-hidden shadow-[var(--shadow-soft)] border border-black/5 bg-white transition-[max-width,aspect-ratio] duration-300 cursor-zoom-in group",
-                        isLandscape
-                            ? "aspect-[4/3] max-w-full lg:max-w-none"
-                            : "aspect-[3/4] max-w-[420px]"
-                    )}
-                >
-                    {src ? (
-                        <>
-                            <img
-                                ref={imgRef}
-                                src={src}
-                                alt={alt}
-                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                onLoad={(e) => detect(e.currentTarget)}
-                            />
-                            {/* Hover Overlay */}
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">
-                                <div className="bg-white/90 p-3 rounded-full shadow-xl opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300">
-                                    <Maximize2 className="h-5 w-5 text-red-600" />
-                                </div>
-                            </div>
-                        </>
-                    ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-black/5 text-ink-muted/40">
-                            <Calendar className="h-16 w-16" />
-                        </div>
-                    )}
-                    {featured && (
-                        <span className="absolute top-4 left-4 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest bg-red-600 text-white px-3 py-1 rounded-full shadow-md z-10">
-                            <Sparkles className="h-3 w-3" /> Featured Event
+            <PosterFrame
+                src={src}
+                alt={alt}
+                size={size}
+                badge={featured ? "Featured Event" : null}
+                theme="light"
+                wrap={(poster) => (
+                    <DialogTrigger
+                        aria-label={`Enlarge poster: ${alt}`}
+                        className="group relative block w-full cursor-zoom-in rounded-xl"
+                    >
+                        {poster}
+                        <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/0 transition-colors duration-300 group-hover:bg-black/10">
+                            <span className="scale-90 rounded-full bg-white/90 p-3 opacity-0 shadow-xl transition-all duration-300 group-hover:scale-100 group-hover:opacity-100">
+                                <Maximize2 className="h-5 w-5 text-red-600" />
+                            </span>
                         </span>
-                    )}
-                </div>
-            </DialogTrigger>
+                    </DialogTrigger>
+                )}
+            />
             {src && (
-                <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 border-none bg-transparent shadow-none overflow-hidden flex items-center justify-center">
-                    <div className="sr-only">
-                        <DialogTitle>{alt}</DialogTitle>
-                        <DialogDescription>Full view of event poster</DialogDescription>
-                    </div>
-                    <img
-                        src={src}
-                        alt={alt}
-                        className="max-w-full max-h-[95vh] object-contain rounded-xl"
-                    />
-                </DialogContent>
+                <DialogPortal>
+                    {/* Above the site header (z-80), which would otherwise cover the poster. */}
+                    <DialogOverlay className="z-[90] bg-black/80" />
+                    <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-[90] -translate-x-1/2 -translate-y-1/2 outline-none">
+                        <DialogTitle className="sr-only">{alt}</DialogTitle>
+                        <DialogDescription className="sr-only">Full view of event poster</DialogDescription>
+                        <img
+                            src={src}
+                            alt={alt}
+                            style={{ width: enlargedWidth }}
+                            className="block h-auto max-h-[calc(100dvh-7rem)] max-w-[calc(100vw-2rem)] rounded-xl object-contain"
+                        />
+                        <DialogPrimitive.Close
+                            aria-label="Close poster"
+                            className="absolute -top-12 right-0 flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-xl"
+                        >
+                            <X className="h-5 w-5" />
+                        </DialogPrimitive.Close>
+                    </DialogPrimitive.Content>
+                </DialogPortal>
             )}
         </Dialog>
     )

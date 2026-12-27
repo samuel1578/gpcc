@@ -85,7 +85,7 @@ export function SiteHeader() {
           overHero ? "bg-transparent" : "glass-panel-dark-strong",
         )}
       >
-        <div className="mx-auto flex h-[72px] w-full max-w-[2200px] items-center justify-between px-4 sm:px-6 lg:h-[80px] lg:px-10 xl:h-[92px] xl:px-12 2xl:h-[100px] 2xl:px-14 min-[2200px]:h-[108px] min-[2200px]:px-16">
+        <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[2200px] items-center justify-between px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-14 min-[2200px]:px-16">
           {/* Brand */}
           <Link
             href="/"
