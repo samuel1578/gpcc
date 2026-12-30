@@ -34,10 +34,10 @@ export function ThemeSection() {
             <div
               className="text-[clamp(1.05rem,5vw,1.35rem)] leading-[1.2] sm:text-[1.55rem] md:text-[2rem] lg:text-[2.75rem] xl:text-[3.25rem] 2xl:text-[3.75rem] min-[2200px]:text-[4.5rem] max-[359px]:text-[0.98rem]"
             >
-              <span className="block whitespace-nowrap">
+              <span className="lg:block lg:whitespace-nowrap">
                 “Hear the Word, Understand It, Bear Fruit a
-              </span>
-              <span className="block whitespace-nowrap">
+              </span>{" "}
+              <span className="lg:block lg:whitespace-nowrap">
                 Hundredfold, Sixtyfold and a Thirtyfold”
               </span>
             </div>

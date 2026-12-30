@@ -89,7 +89,7 @@ export function GallerySectionClient({ images }: { images: SpotlightImage[] }) {
                 <Reveal delay={0.2} className="mt-10 text-center">
                     <Link
                         href="/gallery"
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-deep)] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-deep)] max-lg:text-white hover:underline"
                     >
                         View full gallery <ArrowRight className="h-4 w-4" />
                     </Link>

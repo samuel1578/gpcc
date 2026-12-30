@@ -83,6 +83,15 @@
   }
 }
 
+/* The mobile background is dark navy, so light glass needs to be nearly solid to stay white. */
+@media (max-width: 1023.98px) {
+  :root {
+    --surface-glass: rgba(255, 255, 255, 0.95);
+    --surface-glass-strong: rgba(255, 255, 255, 0.97);
+    --surface-glass-subtle: rgba(255, 255, 255, 0.92);
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, serif;
@@ -157,11 +166,11 @@
     background-attachment: fixed;
   }
 
-  @media (max-width: 1024px) {
+  /* Below lg the background is dark: text placed straight on it needs a light max-lg: colour. */
+  @media (max-width: 1023.98px) {
     .fixed-bg {
-      background-image:
-        linear-gradient(180deg, rgba(245, 243, 238, 0.2), rgba(232, 226, 215, 0.15)),
-        url('/images/mcg.jpg');
+      background-color: #0f1f38;
+      background-image: url('/images/tcg.jpeg');
       background-attachment: scroll;
       will-change: transform;
       transform: translateZ(0);

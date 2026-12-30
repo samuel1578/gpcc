@@ -180,7 +180,7 @@ export function EventsList({ events, renderedAt }: EventsListProps) {
 
       {/* Main Events List */}
       {displayEvents.length === 0 ? (
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/5 p-8 text-center bg-white/20 backdrop-blur-sm">
+        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/5 p-8 text-center bg-white/20 max-lg:bg-white/95 backdrop-blur-sm">
           <AlertCircle className="h-8 w-8 text-ink-muted/50 mb-3" />
           <h3 className="font-display text-xl font-semibold text-ink">No events found</h3>
           <p className="mt-2 text-ink-muted max-w-xs text-sm">

@@ -77,7 +77,7 @@ export function TestimoniesList({ testimonies }: TestimoniesListProps) {
     if (testimonies.length === 0) {
         return (
             <div className="mx-auto max-w-7xl px-6 py-24 text-center">
-                <p className="text-ink-muted">No stories shared yet. Check back soon.</p>
+                <p className="text-ink-muted max-lg:text-white/80">No stories shared yet. Check back soon.</p>
             </div>
         )
     }
@@ -109,7 +109,7 @@ export function TestimoniesList({ testimonies }: TestimoniesListProps) {
                     className="mx-auto w-full max-w-[1400px] px-4 max-md:overflow-x-clip sm:px-6 lg:px-10"
                 >
                     <Reveal className="mb-10">
-                        <h2 className="font-display text-3xl font-bold tracking-tight text-ink">
+                        <h2 className="font-display text-3xl font-bold tracking-tight text-ink max-lg:text-white">
                             {categoryTitleMap[category] || category}
                         </h2>
                         <div className="mt-2 h-1 w-20 bg-red-600 rounded-full" />
@@ -319,8 +319,8 @@ export function TestimoniesList({ testimonies }: TestimoniesListProps) {
                     bottom: 0px !important;
                 }
                 .testimony-swiper-mobile .swiper-pagination-bullet {
-                    background: #000 !important;
-                    opacity: 0.15 !important;
+                    background: #fff !important;
+                    opacity: 0.4 !important;
                     width: 6px;
                     height: 6px;
                     transition: all 0.3s ease;

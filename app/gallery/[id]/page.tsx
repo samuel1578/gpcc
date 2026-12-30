@@ -48,8 +48,8 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
     return (
         <AlbumShell>
             <header className="mt-8 mb-10">
-                <h1 className="h-section text-ink">{title}</h1>
-                <p className="label-cap mt-3 text-ink-muted">
+                <h1 className="h-section text-ink max-lg:text-white">{title}</h1>
+                <p className="label-cap mt-3 text-ink-muted max-lg:text-white/75">
                     {images.length} {images.length === 1 ? "photo" : "photos"}
                 </p>
             </header>
@@ -64,7 +64,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                     }))}
                 />
             ) : (
-                <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/10 p-8 text-center">
+                <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/10 p-8 text-center max-lg:bg-white/95">
                     <ImageIcon className="mb-3 h-8 w-8 text-ink-muted/50" aria-hidden />
                     <p className="text-ink-muted">Photos will be added soon.</p>
                 </div>

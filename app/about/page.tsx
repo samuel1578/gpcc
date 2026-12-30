@@ -35,12 +35,12 @@ export default function AboutPage() {
         className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 py-20"
       >
         <Reveal className="mx-auto max-w-2xl text-center">
-          <p className="label-cap text-[var(--accent-deep)]">Get to know us</p>
-          <h2 className="mt-3 h-section text-ink">Where would you like to begin?</h2>
+          <p className="label-cap text-[var(--accent-deep)] max-lg:text-white/80">Get to know us</p>
+          <h2 className="mt-3 h-section text-ink max-lg:text-white">Where would you like to begin?</h2>
         </Reveal>
         <AboutCardGrid />
         <div className="mt-10 text-center">
-          <Link href="/contact" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--accent-deep)] hover:underline">
+          <Link href="/contact" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--accent-deep)] max-lg:text-white hover:underline">
             Or get in touch <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

@@ -18,10 +18,14 @@ export function HeroSection() {
     useDesignConfig((s) => s.configs[activePageKey]?.["home.hero"]) ?? EMPTY_CONFIG
   const heightVh = (config.height as number | undefined) ?? 100
   const overlay = ((config.overlay as number | undefined) ?? 50) / 100
-  const ctaAlign = (config.ctaAlign as string | undefined) ?? "center"
+  const ctaAlign = (config.ctaAlign as string | undefined) ?? "left"
 
-  const justify =
-    ctaAlign === "left" ? "justify-start" : ctaAlign === "right" ? "justify-end" : "justify-center"
+  const align =
+    ctaAlign === "center"
+      ? "items-center text-center"
+      : ctaAlign === "right"
+        ? "items-end text-right"
+        : "items-start text-left"
 
   return (
     <EditableSection
@@ -31,32 +35,36 @@ export function HeroSection() {
       className="relative isolate flex w-full flex-col items-center justify-center overflow-hidden"
     >
       <div
-        className="relative flex w-full items-center justify-center"
+        className="relative flex w-full flex-col justify-end [--hero-photo:max(220px,min(62svh,calc(100svh-310px)))] md:[--hero-photo:max(220px,calc(100svh-258px))]"
         style={{ minHeight: `${heightVh}dvh` }}
       >
-        {/* Background image (placeholder-ready) */}
-        <div className="absolute inset-0 -z-20">
-          <div
-            className="absolute inset-0 bg-[#BADCF7]"
-            aria-hidden
-          />
-        </div>
+        <HeroCarousel />
+
+        {/* Shade for the header and the text. The middle stays clear so faces keep their colour. */}
         <div
-          className="absolute inset-0 -z-10"
-          style={{ background: `rgba(255,255,255,${overlay / 4})` }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-48 bg-gradient-to-b from-black/80 via-black/45 to-transparent"
+          aria-hidden
+        />
+        {/* Below lg the photo is only --hero-photo tall, leaving room for the text, and melts into the dark panel that holds the text. */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-[calc(var(--hero-photo)+1px)] bg-gradient-to-t from-[#0f1f38] from-[2%] to-transparent to-[32%] lg:hidden"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] hidden h-3/4 lg:block bg-gradient-to-t from-black via-black/60 to-transparent"
+          style={{ opacity: 0.6 + overlay * 0.4 }}
           aria-hidden
         />
 
-        <div className="mx-auto flex w-full max-w-[1200px] lg:max-w-[min(92vw,1600px)] xl:max-w-[min(90vw,1800px)] 2xl:max-w-[min(90vw,2000px)] flex-col items-center min-h-[100dvh] flex flex-col justify-between pt-[112px] lg:pt-[128px] xl:pt-[152px] pb-[max(3rem,6dvh)] text-center text-slate-900 xl:pb-[8vh]">
+        {/* Lets swipes through to the slider; only the buttons take clicks. */}
+        <div
+          className={`pointer-events-none relative z-10 mx-auto flex w-full max-w-[2200px] flex-col px-5 pb-16 pt-[calc(var(--hero-photo)-3.5rem)] text-white lg:pt-[calc(var(--header-height)+2rem)] sm:px-6 lg:px-10 lg:pb-12 xl:px-12 min-[2200px]:px-16 ${align}`}
+        >
           <motion.p
             initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 0.9, y: 8 }}
+            animate={{ opacity: 0.95, y: 0 }}
             transition={{ duration: 0.7, ease, delay: 0.1 }}
-            className="w-full px-6 sm:px-8 lg:px-12 2xl:px-16 font-display italic text-slate-800"
-            style={{
-              fontSize: "clamp(2rem, 5.5vw, 5rem)",
-              lineHeight: 1.1,
-            }}
+            className="font-display italic leading-tight text-[clamp(22px,min(2.4vw,4.4dvh),48px)]"
           >
             Welcome to the
           </motion.p>
@@ -66,18 +74,13 @@ export function HeroSection() {
             label="Hero Title"
             pageKey="home"
             as="h1"
-            className="w-full px-6 sm:px-8 lg:px-12 2xl:px-16 mt-2 lg:mt-[2vh] font-display font-semibold"
+            className="mt-1 text-balance font-display font-semibold"
           >
             <motion.span
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease, delay: 0.18 }}
-              className="block"
-              style={{
-                fontSize: "clamp(2rem, 5.5vw, 5rem)",
-                lineHeight: 1.0,
-                letterSpacing: "-0.02em",
-              }}
+              className="block text-[clamp(40px,min(5.2vw,9.5dvh),104px)] leading-none tracking-[-0.02em]"
             >
               {SITE.name}
             </motion.span>
@@ -85,36 +88,28 @@ export function HeroSection() {
 
           <motion.p
             initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 0.85, y: 0 }}
+            animate={{ opacity: 0.9, y: 0 }}
             transition={{ duration: 0.7, ease, delay: 0.32 }}
-            className="w-full px-6 sm:px-8 lg:px-12 2xl:px-16 mt-12 lg:mt-[3vh] max-w-2xl lg:max-w-6xl mx-auto leading-relaxed text-slate-900"
-            style={{
-              fontFamily: "var(--font-quantico)",
-              fontSize: "clamp(1rem, 1.2vw, 1.4rem)",
-            }}
+            className="mt-4 max-w-[62ch] leading-relaxed text-[clamp(14px,min(1.15vw,2dvh),22px)] lg:mt-5"
+            style={{ fontFamily: "var(--font-quantico)" }}
           >
-            We are a Bible-Believing, life giving, Charismatic, and Pentecostal Church. Our goal is to infuse life and God's love into people and families through powerful Worship and Bible Teaching services that are relevant to today's world.
+            We are a Bible-Believing, life giving, Charismatic, and Pentecostal Church. Our goal is to infuse life and God&apos;s love into people and families through powerful Worship and Bible Teaching services that are relevant to today&apos;s world.
           </motion.p>
-
-          <div className="w-full mt-8 lg:mt-[3vh]">
-            <HeroCarousel />
-          </div>
 
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease, delay: 0.5 }}
-            className={`w-full px-6 sm:px-8 lg:px-12 2xl:px-16 mt-10 lg:mt-[3vh] flex flex-wrap gap-4 xl:gap-[3vw] ${justify}`}
+            className="pointer-events-auto mt-6 flex flex-wrap gap-3 lg:mt-7 lg:gap-4"
           >
-            <PillButton onClick={() => setShowSchedule(true)} variant="primary" size="fluid">
+            <PillButton onClick={() => setShowSchedule(true)} variant="primary" size="md">
               Visit Us
             </PillButton>
-            <PillButton href="/media-center" variant="outline" size="fluid" className="border-slate-400 text-slate-700 hover:bg-slate-100">
+            <PillButton href="/media-center" variant="outline" size="md" className="backdrop-blur-sm">
               Watch Live
             </PillButton>
           </motion.div>
         </div>
-
       </div>
 
       <AnimatePresence>

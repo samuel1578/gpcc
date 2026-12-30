@@ -67,7 +67,7 @@ export function FeaturedSermons({ sermons }: FeaturedSermonsProps) {
         <div className="text-center">
           <Link
             href="/media-center/sermons"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-deep)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-deep)] max-lg:text-white hover:underline"
           >
             View all sermons <ArrowRight className="h-4 w-4" />
           </Link>

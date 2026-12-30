@@ -103,7 +103,7 @@ export function SiteHeader() {
             <span
               className={cn(
                 "min-[360px]:hidden truncate text-sm font-display font-semibold",
-                overHero ? "text-slate-900" : "text-white",
+                "text-white",
               )}
               style={{ letterSpacing: "-0.02em" }}
             >
@@ -112,7 +112,7 @@ export function SiteHeader() {
             <span
               className={cn(
                 "hidden min-[360px]:inline-block min-w-0 truncate text-[clamp(0.9rem,3.8vw,1.2rem)] lg:text-lg xl:text-[1.35rem] 2xl:text-[1.6rem] min-[2200px]:text-[1.75rem] font-display font-semibold",
-                overHero ? "text-slate-900" : "text-white",
+                "text-white",
               )}
               style={{ letterSpacing: "-0.02em" }}
             >
@@ -134,8 +134,8 @@ export function SiteHeader() {
                       className={cn(
                         "relative inline-flex items-center px-2 py-2 xl:px-2.5 2xl:px-3 min-[2200px]:px-3.5 text-[13px] 2xl:text-[15px] min-[2200px]:text-[17px] font-medium uppercase tracking-[0.1em] min-[2200px]:tracking-[0.11em] whitespace-nowrap transition-colors",
                         isActive("/about")
-                          ? "text-red-600"
-                          : overHero ? "text-slate-800 hover:text-slate-900" : "text-white/85 hover:text-white",
+                          ? (overHero ? "text-white" : "text-red-600")
+                          : "text-white/85 hover:text-white",
                       )}
                     >
                       {item.label}
@@ -191,8 +191,8 @@ export function SiteHeader() {
                   className={cn(
                     "relative inline-flex items-center px-2 py-2 xl:px-2.5 2xl:px-3 min-[2200px]:px-3.5 text-[13px] 2xl:text-[15px] min-[2200px]:text-[17px] font-medium uppercase tracking-[0.1em] min-[2200px]:tracking-[0.11em] whitespace-nowrap transition-colors",
                     isActive(item.href)
-                      ? "text-red-600"
-                      : overHero ? "text-slate-800 hover:text-slate-900" : "text-white/85 hover:text-white",
+                      ? (overHero ? "text-white" : "text-red-600")
+                      : "text-white/85 hover:text-white",
                   )}
                 >
                   {item.label}
@@ -213,7 +213,7 @@ export function SiteHeader() {
             onClick={() => setMobileOpen(true)}
             className={cn(
               "inline-flex h-12 w-12 items-center justify-center rounded-full border backdrop-blur xl:hidden",
-              overHero ? "border-slate-400/30 bg-white/20 text-slate-900" : "border-white/20 bg-white/10 text-white"
+              "border-white/20 bg-white/10 text-white"
             )}
             aria-label="Open menu"
           >

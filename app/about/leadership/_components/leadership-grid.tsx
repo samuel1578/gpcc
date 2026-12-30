@@ -74,7 +74,7 @@ export function LeadershipGrid() {
         pageKey="leadership"
         className="mx-auto w-[calc(100vw-32px)] lg:w-[calc(100vw-76px)] max-w-[2800px] py-2 lg:py-4"
       >
-        <div className="relative mx-auto w-fit overflow-hidden rounded-3xl bg-[#F8FBFE]/40 backdrop-blur-xl border border-white/30 mb-6 lg:mb-10 py-6 lg:py-10 px-4 sm:px-5 lg:px-6 text-center shadow-sm">
+        <div className="relative mx-auto w-fit overflow-hidden rounded-3xl bg-[#F8FBFE]/40 max-lg:bg-white/95 backdrop-blur-xl border border-white/30 mb-6 lg:mb-10 py-6 lg:py-10 px-4 sm:px-5 lg:px-6 text-center shadow-sm">
           <Reveal className="relative z-10 mx-auto max-w-3xl">
             <p className="font-display font-semibold text-red-600" style={{ fontSize: "clamp(1.5rem,2.5vw,3rem)" }}>
               The Pastoral Board
