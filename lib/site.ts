@@ -97,7 +97,7 @@ export const MINISTRIES = [
     name: "Youth Ministry",
     icon: "Zap",
     description: "Raising a generation on fire for God.",
-    image: "/images/media/youtt.webp",
+    image: "/images/media/youth.jpg",
   },
   {
     name: "Children's Ministry",

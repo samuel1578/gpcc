@@ -1,8 +1,7 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, type ComponentProps } from "react"
 import Image from "next/image"
-import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react"
 import { MINISTRIES } from "@/lib/site"
@@ -17,6 +16,23 @@ import type { Swiper as SwiperType } from 'swiper'
 // Swiper styles
 import 'swiper/css'
 import 'swiper/css/effect-fade'
+
+const ENGRAVING = "url(/images/media/cta-primary-engraving.svg)"
+
+/** Primary button with rounded corners and the engraving artwork laid over it. */
+function EngravedButton({ children, className, ...props }: ComponentProps<typeof PillButton>) {
+    return (
+        <PillButton {...props} variant="primary" className={cn("relative overflow-hidden rounded-xl", className)}>
+            {/* The artwork is dark at 16% opacity: invert it for the navy fill, and stack it so the lines read. */}
+            <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 bg-cover bg-center invert"
+                style={{ backgroundImage: `${ENGRAVING}, ${ENGRAVING}, ${ENGRAVING}` }}
+            />
+            <span className="relative inline-flex items-center gap-1.5">{children}</span>
+        </PillButton>
+    )
+}
 
 export function MinistriesScroll() {
     const swiperRef = useRef<SwiperType>(null)
@@ -34,10 +50,10 @@ export function MinistriesScroll() {
     return (
         <div className="relative w-full">
             {/* Viewport Container */}
-            <div className="relative xl:h-[100dvh] w-full overflow-hidden flex flex-col xl:flex-row items-center z-10">
+            <div className="relative w-full overflow-hidden flex flex-col items-center z-10">
 
                 {/* 1. DESKTOP LAYOUT (xl+) */}
-                <div className="hidden xl:flex h-full w-full flex-col items-center justify-center px-8 xl:px-10 2xl:px-12 min-[2200px]:px-16 gap-8">
+                <div className="hidden xl:flex min-h-[100dvh] w-full flex-col items-center justify-center px-8 xl:px-10 2xl:px-12 min-[2200px]:px-16 pt-[calc(var(--header-height)+0.75rem)] pb-4 gap-5">
                     {/* Heading Card */}
                     <div className="w-full max-w-[calc(100vw-5rem)] 2xl:max-w-[calc(100vw-6rem)] min-[2200px]:max-w-[calc(100vw-8rem)] rounded-2xl glass-panel px-6 py-4 text-center shrink-0">
                         <p className="font-display font-semibold text-red-600 text-lg">
@@ -49,10 +65,11 @@ export function MinistriesScroll() {
                         </h2>
                     </div>
 
-                    <div className="w-full max-w-[calc(100vw-5rem)] 2xl:max-w-[calc(100vw-6rem)] min-[2200px]:max-w-[calc(100vw-8rem)] overflow-hidden rounded-3xl glass-panel-strong border-white/10 shadow-2xl">
+                    <div className="w-full max-w-[calc(100vw-5rem)] 2xl:max-w-[calc(100vw-6rem)] min-[2200px]:max-w-[calc(100vw-8rem)] shrink-0 overflow-hidden rounded-3xl glass-panel-strong border-white/10 shadow-2xl">
                         <Swiper
                             modules={[EffectFade]}
                             effect="fade"
+                            fadeEffect={{ crossFade: true }}
                             speed={800}
                             allowTouchMove={false}
                             onSwiper={(swiper) => {
@@ -63,7 +80,7 @@ export function MinistriesScroll() {
                         >
                             {MINISTRIES.map((m, index) => (
                                 <SwiperSlide key={m.name}>
-                                    <div className="grid h-[clamp(520px,58vw,720px)] xl:grid-cols-[1.08fr_0.92fr] 2xl:grid-cols-[1.1fr_0.9fr] min-[2200px]:grid-cols-[1.12fr_0.88fr]">
+                                    <div className="grid h-[clamp(430px,calc(100dvh-var(--header-height)-12.5rem),820px)] xl:grid-cols-[1.08fr_0.92fr] 2xl:grid-cols-[1.1fr_0.9fr] min-[2200px]:grid-cols-[1.12fr_0.88fr]">
                                         <div className="relative h-full overflow-hidden">
                                             <div className="absolute inset-0 w-full h-full">
                                                 <Image
@@ -89,16 +106,11 @@ export function MinistriesScroll() {
                                                         transition={{ duration: 0.5, ease: "easeOut" }}
                                                         className="w-full max-w-[640px] 2xl:max-w-[720px] min-[2200px]:max-w-[820px] text-center mx-auto"
                                                     >
-                                                        <p className="label-cap text-red-600 2xl:text-[15px] min-[2200px]:text-[17px]">{m.name}</p>
-                                                        <h3 className="mt-4 h-section text-ink text-balance 2xl:text-[clamp(3rem,3vw,4rem)] min-[2200px]:text-[4.25rem]">{m.name}</h3>
-                                                        <p className="mt-6 body-lg text-ink-muted 2xl:text-[1.6rem] min-[2200px]:text-[1.85rem] min-[2200px]:leading-relaxed">{m.description}</p>
-                                                        <Link
-                                                            href="/ministries"
-                                                            className="mt-8 inline-flex items-center gap-1 text-sm 2xl:text-base min-[2200px]:text-lg font-medium text-[var(--accent-deep)] hover:underline mx-auto"
-                                                            aria-label={`Explore the ${m.name}`}
-                                                        >
+                                                        <h3 className="text-ink text-balance font-display font-semibold leading-[1.08] text-[clamp(2.25rem,3vw,3.25rem)] 2xl:text-[clamp(2.5rem,2.8vw,3.5rem)] min-[2200px]:text-[3.75rem]">{m.name}</h3>
+                                                        <p className="mt-4 text-ink-muted text-[clamp(1rem,1.15vw,1.25rem)] 2xl:text-[1.35rem] min-[2200px]:text-[1.5rem] leading-relaxed">{m.description}</p>
+                                                        <EngravedButton href="/ministries" className="mt-6" ariaLabel={`Explore the ${m.name}`}>
                                                             Explore <ArrowUpRight className="h-4 w-4" />
-                                                        </Link>
+                                                        </EngravedButton>
                                                     </motion.div>
                                                 )}
                                             </AnimatePresence>
@@ -109,7 +121,7 @@ export function MinistriesScroll() {
 
                             {/* CTA Slide */}
                             <SwiperSlide key="cta">
-                                <div className="grid h-[clamp(620px,64vw,760px)] xl:grid-cols-[1.08fr_0.92fr] 2xl:grid-cols-[1.1fr_0.9fr] min-[2200px]:grid-cols-[1.12fr_0.88fr]">
+                                <div className="grid h-[clamp(430px,calc(100dvh-var(--header-height)-12.5rem),820px)] xl:grid-cols-[1.08fr_0.92fr] 2xl:grid-cols-[1.1fr_0.9fr] min-[2200px]:grid-cols-[1.12fr_0.88fr]">
                                     <div className="relative h-full overflow-hidden">
                                         <div className="absolute inset-0 w-full h-full">
                                             <Image
@@ -123,7 +135,7 @@ export function MinistriesScroll() {
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
                                         </div>
                                     </div>
-                                    <div className="relative flex h-full min-h-0 items-center justify-center px-8 py-8 xl:px-10 xl:py-8 2xl:px-14 2xl:py-10 min-[2200px]:px-16 min-[2200px]:py-12">
+                                    <div className="relative flex h-full min-h-0 items-center justify-center px-8 py-6 xl:px-10 2xl:px-14 min-[2200px]:px-16">
                                         <AnimatePresence mode="wait">
                                             {activeIndex === MINISTRIES.length && (
                                                 <motion.div
@@ -135,10 +147,9 @@ export function MinistriesScroll() {
                                                     transition={{ duration: 0.5, ease: "easeOut" }}
                                                     className="w-full max-w-[760px] 2xl:max-w-[880px] min-[2200px]:max-w-[980px] max-h-full text-center mx-auto flex flex-col items-center justify-center"
                                                 >
-                                                    <p className="label-cap text-red-600">Find Your Place</p>
-                                                    <h3 className="mt-3 font-display font-semibold text-ink text-pretty leading-[1.08] text-[clamp(2.2rem,3.2vw,3.8rem)] 2xl:text-[clamp(2.7rem,2.8vw,4rem)] min-[2200px]:text-[4.25rem]">Every ministry has a seat with your name on it.</h3>
+                                                    <h3 className="font-display font-semibold text-ink text-pretty leading-[1.08] text-[clamp(34px,min(3.2vw,5.4dvh),68px)]">Every ministry has a seat with your name on it.</h3>
                                                     <div className="mt-4 space-y-3">
-                                                        <p className="text-ink-muted leading-relaxed text-[clamp(1rem,1.4vw,1.35rem)] 2xl:text-[1.45rem] min-[2200px]:text-[1.65rem]">
+                                                        <p className="text-ink-muted leading-relaxed text-[clamp(16px,min(1.4vw,2.3dvh),30px)]">
                                                             Whether you&apos;re stepping in for the first time or looking to go
                                                             deeper in your faith journey, our ministries are open, welcoming,
                                                             and waiting for you. You won&apos;t regret walking through those doors.
@@ -148,9 +159,9 @@ export function MinistriesScroll() {
                                                         </p>
                                                     </div>
                                                     <div className="mt-5 flex flex-wrap items-center justify-center gap-3 2xl:gap-4">
-                                                        <PillButton href="#service-times" variant="primary" size="md">
+                                                        <EngravedButton href="#service-times" size="md">
                                                             Visit Us This Sunday
-                                                        </PillButton>
+                                                        </EngravedButton>
                                                         <PillButton href="/ministries" variant="ghost" size="md" className="!px-0 underline-offset-4 hover:underline">
                                                             Explore All Ministries
                                                         </PillButton>
@@ -257,15 +268,11 @@ export function MinistriesScroll() {
                                                         transition={{ duration: 0.4, ease: "easeOut" }}
                                                         className="space-y-3"
                                                     >
-                                                        <p className="text-[10px] uppercase tracking-[0.2em] text-red-600 font-semibold">{m.name}</p>
                                                         <h3 className="font-display font-bold leading-tight text-ink text-xl">{m.name}</h3>
                                                         <p className="text-sm text-ink-muted leading-relaxed line-clamp-4">{m.description}</p>
-                                                        <Link
-                                                            href="/ministries"
-                                                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-deep)] hover:underline mx-auto"
-                                                        >
+                                                        <EngravedButton href="/ministries" size="sm" ariaLabel={`Explore the ${m.name}`}>
                                                             Explore <ArrowUpRight className="h-4 w-4" />
-                                                        </Link>
+                                                        </EngravedButton>
                                                     </motion.div>
                                                 )}
                                             </AnimatePresence>
@@ -316,7 +323,6 @@ export function MinistriesScroll() {
                                                     transition={{ duration: 0.4, ease: "easeOut" }}
                                                     className="space-y-4"
                                                 >
-                                                    <p className="text-[10px] uppercase tracking-[0.2em] text-red-600 font-semibold">Find Your Place</p>
                                                     <h3 className="font-display font-bold leading-tight text-ink text-xl">Every ministry has a seat with your name on it.</h3>
                                                     <p className="text-sm text-ink-muted leading-relaxed">
                                                         Whether you're stepping in for the first time or looking to go deeper in your faith journey, our ministries are open, welcoming, and waiting for you.
@@ -325,9 +331,9 @@ export function MinistriesScroll() {
                                                         Come as you are. Leave changed.
                                                     </p>
                                                     <div className="flex flex-col gap-2 pt-1 w-full">
-                                                        <PillButton href="#service-times" variant="primary" size="sm" className="w-full">
+                                                        <EngravedButton href="#service-times" size="sm" className="w-full">
                                                             Visit Us This Sunday
-                                                        </PillButton>
+                                                        </EngravedButton>
                                                         <PillButton href="/ministries" variant="ghost" size="sm" className="w-full">
                                                             Explore All Ministries
                                                         </PillButton>
