@@ -106,7 +106,7 @@ export function TestimoniesList({ testimonies }: TestimoniesListProps) {
                 <section
                     key={category}
                     id={category === "book" ? "book-testimonies" : undefined}
-                    className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10"
+                    className="mx-auto w-full max-w-[1400px] px-4 max-md:overflow-x-clip sm:px-6 lg:px-10"
                 >
                     <Reveal className="mb-10">
                         <h2 className="font-display text-3xl font-bold tracking-tight text-ink">

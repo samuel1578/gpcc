@@ -1,4 +1,4 @@
-import { PageHero } from "@/components/layout/page-hero"
+import { TestimoniesHero } from "./_components/testimonies-hero"
 import { ParallaxContent } from "@/components/layout/parallax-content"
 import { getPublishedTestimonials } from "@/lib/data/testimonies"
 import { TestimoniesList } from "./_components/testimonies-list"
@@ -24,13 +24,7 @@ export default async function TestimoniesPage() {
 
     return (
         <>
-            <PageHero
-                pageKey="testimonies"
-                eyebrow="Testimonies"
-                title="Stories of God's goodness."
-                description="We overcome by the blood of the Lamb and by the word of our testimony. Read how God is moving in the lives of our community."
-                variant="light"
-            />
+            <TestimoniesHero />
             <BookShowcase />
             <ParallaxContent>
                 <TestimoniesList testimonies={testimonies} />
