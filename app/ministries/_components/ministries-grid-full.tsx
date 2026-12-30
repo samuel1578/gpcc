@@ -19,7 +19,7 @@ const items: { name: string; icon: LucideIcon; description: string; image?: stri
   { name: "Men's Ministry", icon: Shield, description: "Building men of faith, strength, and purpose through fellowship and discipleship.", image: "/images/media/men-ministry.webp" },
   { name: "Women's Ministry", icon: Heart, description: "Empowering women through grace, prayer, and a sisterhood that endures.", image: "/images/media/womenier.webp" },
   { name: "Youth Ministry", icon: Zap, description: "Raising a fearless generation on fire for God, equipped to lead.", image: "/images/media/youtt.webp" },
-  { name: "Children's Ministry", icon: Baby, description: "Nurturing young hearts in God's love through worship, story, and play.", image: "/images/media/children-ministry.png" },
+  { name: "Children's Ministry", icon: Baby, description: "Nurturing young hearts in God's love through worship, story, and play.", image: "/images/media/youth-ministry.jpg" },
 ]
 
 export function MinistriesGridFull() {

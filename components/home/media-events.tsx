@@ -137,9 +137,6 @@ export function MediaEvents({ events }: MediaEventsProps) {
                         <Calendar className="h-6 w-6" />
                       </div>
                     )}
-                    {event.featured && (
-                      <span className="absolute top-1.5 left-1.5 h-3 w-3 rounded-full bg-red-600/90 shadow-md" />
-                    )}
                   </div>
 
                   {/* Content */}

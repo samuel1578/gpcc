@@ -103,7 +103,7 @@ export const MINISTRIES = [
     name: "Children's Ministry",
     icon: "Baby",
     description: "Nurturing young hearts in God's love.",
-    image: "/images/media/children-ministry.png",
+    image: "/images/media/youth-ministry.jpg",
   },
 ] as const
 
