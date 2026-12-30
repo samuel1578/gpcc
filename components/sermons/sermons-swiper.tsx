@@ -4,7 +4,6 @@ import { Swiper, SwiperSlide } from "swiper/react"
 import { EffectCoverflow, Pagination, Navigation } from "swiper/modules"
 import { Play, ChevronLeft, ChevronRight } from "lucide-react"
 import { SermonCard } from "@/components/sermons/sermon-card"
-import { cn } from "@/lib/utils"
 import type { Sermon } from "@/lib/types/database"
 
 // Import Swiper styles
@@ -15,13 +14,9 @@ import "swiper/css/navigation"
 
 interface SermonsSwiperProps {
     sermons: Sermon[]
-    /** Optional override for the slide that starts centered. Defaults to index 2 when 3+ sermons, else the middle of the list (Media Center behaviour). */
-    initialSlide?: number
-    /** Tighten the vertical rhythm for compact contexts (e.g. the homepage Featured Sermons section). */
-    compact?: boolean
 }
 
-export function SermonsSwiper({ sermons, initialSlide: initialSlideProp, compact }: SermonsSwiperProps) {
+export function SermonsSwiper({ sermons }: SermonsSwiperProps) {
     if (sermons.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -36,11 +31,11 @@ export function SermonsSwiper({ sermons, initialSlide: initialSlideProp, compact
         )
     }
 
-    // Determine initial slide to center (override, else index 2 if available, else center of list)
-    const initialSlide = initialSlideProp ?? (sermons.length >= 3 ? 2 : Math.floor((sermons.length - 1) / 2))
+    // Determine initial slide to center (index 2 if available, else center of list)
+    const initialSlide = sermons.length >= 3 ? 2 : Math.floor((sermons.length - 1) / 2)
 
     return (
-        <div className={cn("w-full px-4 relative group/swiper", compact ? "py-10" : "py-16")}>
+        <div className="w-full px-4 relative group/swiper py-16">
             <Swiper
                 effect="coverflow"
                 grabCursor={true}
@@ -60,7 +55,7 @@ export function SermonsSwiper({ sermons, initialSlide: initialSlideProp, compact
                     nextEl: ".swiper-button-next-custom",
                 }}
                 modules={[EffectCoverflow, Pagination, Navigation]}
-                className={cn("sermons-swiper", compact ? "!pb-16" : "!pb-28")}
+                className="sermons-swiper !pb-28"
             >
                 {sermons.map((sermon) => (
                     <SwiperSlide key={sermon.id} className="!w-[300px] sm:!w-[350px]">

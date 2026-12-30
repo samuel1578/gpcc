@@ -7,6 +7,7 @@ import { useState } from "react"
 import { ProfileComingSoonModal } from "@/components/layout/under-construction"
 import { ArrowUpRight } from "lucide-react"
 import { ease, fadeUp } from "@/lib/motion"
+import { PASTORAL_BOARD } from "@/lib/leadership"
 import { Reveal, RevealStagger } from "@/components/motion/reveal"
 import { EditableSection, EditableText } from "@/components/design-mode/editable"
 import { PillButton } from "@/components/ui/pill-button"
@@ -15,54 +16,6 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel"
-
-const PASTORAL_BOARD = [
-  // TOP ROW
-  {
-    name: "Apostle Henry Ampomah-Boateng",
-    role: "Chairman & Founder",
-    image: "/images/pastors/headpastorj.jpg",
-    bio: "Visionary leader and founder of GPCC, dedicated to spreading the gospel and building a community of faith.",
-  },
-  {
-    name: "Lady Pastor Perpetual Ampomah-Boateng",
-    role: "Vice Chairperson",
-    image: "/images/pastors/vice-president.jpg",
-    bio: "Co-founder and leader, passionate about women's ministry and family life within the church.",
-  },
-  // MIDDLE ROW
-  {
-    name: "Pastor Benjamin Gogoe",
-    role: "Associate Pastor",
-    image: "/images/pastors/pastor-benjamin.jpg",
-    bio: "Dedicated to pastoral care and spiritual growth of the congregation.",
-  },
-  {
-    name: "Rev Dr. Mrs Ruby Aikins-Larbi",
-    role: "Associate Pastor",
-    image: "/images/pastors/pastor-ruby.png",
-    bio: "Serving with excellence in teaching and leadership development.",
-  },
-  // BOTTOM ROW
-  {
-    name: "Pastor Paulina Simpson",
-    role: "Associate Pastor",
-    image: "/images/pastors/pastor-paulina.png",
-    bio: "Passionate about discipleship and community outreach.",
-  },
-  {
-    name: "Pastor Samuel Konadu Wiafe",
-    role: "Associate Pastor",
-    image: "/images/pastors/pastor-wiafe.png",
-    bio: "Leading with a heart for youth and spiritual transformation.",
-  },
-  {
-    name: "Pastor Maxwell Mensah Brayie",
-    role: "Associate Pastor",
-    image: "/images/pastors/pastor-maxwell.png",
-    bio: "Committed to the ministry of the Word and pastoral support.",
-  },
-]
 
 export function LeadershipGrid() {
   return (

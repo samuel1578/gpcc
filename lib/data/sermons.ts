@@ -29,7 +29,8 @@ export const getSpotlightSermons = cachedRead(async () => {
 
     const { data, error } = await supabase
         .from("sermons")
-        .select(COLUMNS)
+        // "*" so this works before and after the speaker columns exist.
+        .select("*")
         .eq("is_spotlight", true)
         .order("created_at", { ascending: false })
         .limit(MAX_SPOTLIGHT_SERMONS)

@@ -3,39 +3,129 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidateSermons } from "@/lib/cache"
 import { requireAdminAuth } from "@/lib/actions/auth"
-import { extractYouTubeId, buildThumbnailUrl } from "@/lib/youtube"
+import { denyNonAdmin } from "@/lib/auth/deny-non-admin"
+import { actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
+import { buildThumbnailUrl, extractYouTubeId, withProtocol } from "@/lib/youtube"
+import { sermonSchema, type SermonInput, type SermonValues } from "@/lib/validations/sermon"
 import type { Sermon } from "@/lib/types/database"
 
-export async function createSermon(title: string, youtubeUrl: string) {
-    await requireAdminAuth()
+const INVALID_URL = actionFailure("Invalid YouTube URL. Please provide a valid link.")
+const COLUMNS_MISSING = actionFailure("Speaker, scripture and date cannot be saved until the sermons SQL has been run in Supabase. Nothing was saved.")
 
-    const youtubeId = extractYouTubeId(youtubeUrl)
-    if (!youtubeId) {
-        throw new Error("Invalid YouTube URL. Please provide a valid link.")
+/** The YouTube columns, or null when the link has no valid video ID. */
+function videoColumns(url: string) {
+    const youtubeId = extractYouTubeId(url)
+    if (!youtubeId) return null
+    return {
+        youtube_url: withProtocol(url),
+        youtube_id: youtubeId,
+        thumbnail_url: buildThumbnailUrl(youtubeId),
     }
+}
 
-    const thumbnailUrl = buildThumbnailUrl(youtubeId)
-    const supabase = await createClient()
-
-    const { data, error } = await supabase
-        .from("sermons")
-        .insert([{
-            title,
-            youtube_url: youtubeUrl,
-            youtube_id: youtubeId,
-            thumbnail_url: thumbnailUrl
-        }])
-        .select()
-        .single()
-
-    if (error) {
-        console.error("Supabase create sermon error:", error.code, error.message)
-        throw new Error(error.message)
+/** Always returns all five columns, so choosing a leader clears the guest and the reverse. */
+function detailColumns({ speaker, scripture, sermon_date }: SermonValues) {
+    return {
+        speaker_slug: speaker.type === "leader" ? speaker.slug : null,
+        speaker_name: speaker.type === "guest" ? speaker.name : null,
+        speaker_role: speaker.type === "guest" ? speaker.role : null,
+        scripture,
+        sermon_date,
     }
+}
 
-    revalidateSermons()
+function saveFailure(error: { code: string }): ActionFailure {
+    // PGRST204: the API does not know one of the columns.
+    if (error.code === "PGRST204") return COLUMNS_MISSING
+    return actionFailure(`The sermon could not be saved (${error.code || "no response"}).`)
+}
 
-    return { success: true, data }
+export async function createSermon(values: SermonInput): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
+
+    const parsed = sermonSchema.safeParse(values)
+    if (!parsed.success) return actionFailure(parsed.error.errors[0].message)
+
+    const video = videoColumns(parsed.data.youtube_url)
+    if (!video) return INVALID_URL
+
+    // Leave empty details out, so plain sermons still save before the SQL has been run.
+    const details = Object.fromEntries(
+        Object.entries(detailColumns(parsed.data)).filter(([, value]) => value !== null),
+    )
+
+    try {
+        const supabase = await createClient()
+        const { error } = await supabase
+            .from("sermons")
+            .insert([{ title: parsed.data.title, ...video, ...details }])
+            .select("id")
+            .single()
+
+        if (error) {
+            console.error("Supabase create sermon error:", error.code, error.message)
+            return saveFailure(error)
+        }
+
+        revalidateSermons()
+        return { ok: true }
+    } catch (error) {
+        console.error("Action createSermon error:", (error as Error)?.message)
+        return actionFailure("The sermon could not be saved. Please try again.")
+    }
+}
+
+export async function updateSermon(id: string, values: SermonInput): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
+
+    if (!id) return actionFailure("Sermon ID is required")
+
+    const parsed = sermonSchema.safeParse(values)
+    if (!parsed.success) return actionFailure(parsed.error.errors[0].message)
+
+    try {
+        const supabase = await createClient()
+        const { data: existing, error: readError } = await supabase
+            .from("sermons")
+            .select("*")
+            .eq("id", id)
+            .maybeSingle()
+
+        if (readError) {
+            console.error("Supabase read sermon error:", readError.code, readError.message)
+            return actionFailure("The sermon could not be loaded, so nothing was saved.")
+        }
+        if (!existing) return actionFailure("Sermon not found. It may have been deleted.")
+
+        const urlChanged = parsed.data.youtube_url !== (existing as Sermon).youtube_url
+        const video = urlChanged ? videoColumns(parsed.data.youtube_url) : {}
+        if (!video) return INVALID_URL
+
+        const details = detailColumns(parsed.data)
+        const hasDetailColumns = "speaker_slug" in existing
+        if (!hasDetailColumns && Object.values(details).some((value) => value !== null)) return COLUMNS_MISSING
+
+        const { data: updated, error } = await supabase
+            .from("sermons")
+            .update({ title: parsed.data.title, ...video, ...(hasDetailColumns ? details : {}) })
+            .eq("id", id)
+            .select("id")
+
+        if (error) {
+            console.error("Supabase update sermon error:", error.code, error.message)
+            return saveFailure(error)
+        }
+        // Row policies block an update silently: no error, and no rows.
+        if (updated.length === 0) return actionFailure("The sermon was not updated. It may have been deleted, or the database did not allow the change.")
+
+        revalidateSermons()
+        return { ok: true }
+    } catch (error) {
+        console.error("Action updateSermon error:", (error as Error)?.message)
+        return actionFailure("The sermon could not be saved. Please try again.")
+    }
 }
 
 /** Admin read used by the sermons dashboard. */

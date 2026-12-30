@@ -87,4 +87,10 @@ export interface Sermon {
     created_at?: string
     updated_at?: string | null
     is_spotlight: boolean
+    // Missing until the speaker SQL has been run.
+    speaker_slug?: string | null
+    speaker_name?: string | null
+    speaker_role?: string | null
+    scripture?: string | null
+    sermon_date?: string | null
 }

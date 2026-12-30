@@ -1,78 +1,44 @@
-"use client"
-
-import Link from "next/link"
-import { ArrowRight, Play } from "lucide-react"
-import { SermonsSwiper } from "@/components/sermons/sermons-swiper"
-import { PageContainer } from "@/components/layout/page-container"
-import { EditableSection, EditableText } from "@/components/design-mode/editable"
-import { Reveal } from "@/components/motion/reveal"
+import { findLeader } from "@/lib/leadership"
+import { extractYouTubeId } from "@/lib/youtube"
 import type { Sermon } from "@/lib/types/database"
+import { FeaturedSermonsSection } from "./featured-sermons/featured-sermons-section"
+import type { FeaturedSermon, SermonSpeaker } from "./featured-sermons/types"
 
-interface FeaturedSermonsProps {
-  sermons: Sermon[]
+/** A leader from the leadership list, or a guest. An unknown slug means no byline. */
+function resolveSpeaker(sermon: Sermon): SermonSpeaker | null {
+  if (sermon.speaker_slug) {
+    const leader = findLeader(sermon.speaker_slug)
+    return leader
+      ? { name: leader.name, role: leader.role, portrait: { image: leader.image, face: leader.face } }
+      : null
+  }
+
+  const name = sermon.speaker_name?.trim()
+  return name ? { name, role: sermon.speaker_role?.trim() || null, portrait: null } : null
 }
 
-/**
- * Standalone homepage section showcasing the admin-selected spotlight
- * sermons (0–6). Reuses the same SermonsSwiper carousel as the Media
- * Center Sermons page so the visual effect, coverflow, pagination,
- * navigation, and mobile swipe behaviour are identical. Shows an
- * understated fallback when no sermon is spotlighted.
- */
-export function FeaturedSermons({ sermons }: FeaturedSermonsProps) {
-  return (
-    <EditableSection
-      id="home.featured-sermons"
-      label="Featured Sermons"
-      pageKey="home"
-      className="w-full"
-    >
-      <PageContainer className="py-5">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <div className="glass-panel inline-block max-w-full rounded-3xl px-6 py-5 sm:px-10 sm:py-7">
-            <p
-              className="font-display font-semibold text-red-600"
-              style={{ fontSize: "clamp(1.15rem,1.8vw,1.5rem)" }}
-            >
-              Featured sermons
-            </p>
-            <EditableText
-              id="home.featured-sermons.heading"
-              label="Featured Sermons Heading"
-              pageKey="home"
-              as="h2"
-              className="mt-2 h-section text-ink"
-            >
-              The Word for today.
-            </EditableText>
-          </div>
-        </Reveal>
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
 
-        {sermons.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center justify-center py-16 px-6 text-center rounded-2xl border border-dashed border-black/10 bg-black/5">
-            <Play className="h-10 w-10 text-ink-muted/50 mb-4" />
-            <p className="text-sm font-medium text-ink">Featured sermons coming soon</p>
-            <p className="text-xs text-ink-muted mt-1 max-w-xs">
-              We are preparing our next messages. Check back soon!
-            </p>
-          </div>
-        ) : (
-          <SermonsSwiper
-            sermons={sermons}
-            initialSlide={sermons.length > 1 ? 1 : 0}
-            compact
-          />
-        )}
+function formatDate(value: string | null | undefined): string | null {
+  if (!value) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : dateFormat.format(date)
+}
 
-        <div className="text-center">
-          <Link
-            href="/media-center/sermons"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-deep)] max-lg:text-white hover:underline"
-          >
-            View all sermons <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </PageContainer>
-    </EditableSection>
-  )
+function toFeaturedSermon(sermon: Sermon): FeaturedSermon {
+  return {
+    id: sermon.id,
+    title: sermon.title,
+    youtubeUrl: sermon.youtube_url,
+    videoId: extractYouTubeId(`youtu.be/${sermon.youtube_id ?? ""}`) ?? extractYouTubeId(sermon.youtube_url),
+    speaker: resolveSpeaker(sermon),
+    scripture: sermon.scripture?.trim() || null,
+    date: formatDate(sermon.sermon_date),
+  }
+}
+
+/** Homepage section for the admin-selected spotlight sermons (0 to 6). Hidden when there are none. */
+export function FeaturedSermons({ sermons }: { sermons: Sermon[] }) {
+  if (sermons.length === 0) return null
+  return <FeaturedSermonsSection sermons={sermons.map(toFeaturedSermon)} />
 }
