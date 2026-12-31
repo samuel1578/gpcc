@@ -6,9 +6,12 @@ export type ActionFailure = {
     ok: false
     code: "unauthorized" | "failed"
     error: string
+    /** Messages for single form fields, by field name. */
+    fieldErrors?: Record<string, string>
 }
 
-export type ActionResult = { ok: true } | ActionFailure
+/** `warning` is set when the change was saved but something after it failed. */
+export type ActionResult = { ok: true; warning?: string } | ActionFailure
 
 export const LOGIN_EXPIRED: ActionFailure = {
     ok: false,
@@ -16,6 +19,6 @@ export const LOGIN_EXPIRED: ActionFailure = {
     error: "Your login has expired. Please sign in again.",
 }
 
-export function actionFailure(error: string): ActionFailure {
-    return { ok: false, code: "failed", error }
+export function actionFailure(error: string, fieldErrors?: Record<string, string>): ActionFailure {
+    return { ok: false, code: "failed", error, ...(fieldErrors && { fieldErrors }) }
 }

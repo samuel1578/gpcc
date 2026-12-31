@@ -60,7 +60,8 @@ export function EventActions({ event }: EventActionsProps) {
         setIsLoading(true)
         const result = await runAction(() => deleteEvent(event.id))
         if (result.ok) {
-            toast.success("Event deleted successfully")
+            if (result.warning) toast.warning("Event deleted", { description: result.warning, duration: Infinity, closeButton: true })
+            else toast.success("Event deleted successfully")
             router.refresh()
         } else {
             toast.error("Delete failed", { description: result.error })

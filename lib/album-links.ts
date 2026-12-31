@@ -25,10 +25,23 @@ export async function readLinkedEvents(albumId: string): Promise<LinkedEvent[] |
     }
 }
 
-/** Remove a deleted album from its events. Returns false if any link may remain. */
+/** Remove a deleted album, and hero photos taken from it, from its events. Returns false if any may remain. */
 export async function clearAlbumLinks(albumId: string): Promise<boolean> {
     try {
         const supabase = await createClient()
+
+        // First, because the album link is what identifies these photos.
+        const { error: heroError } = await supabase
+            .from("events")
+            .update({ hero_photo: null, hero_photo_source: null, hero_focal_x: 50, hero_focal_y: 50 })
+            .eq("gallery_album_id", albumId)
+            .eq("hero_photo_source", "gallery")
+
+        if (heroError) {
+            console.error("Album hero photo cleanup error:", heroError.code, heroError.message)
+            return false
+        }
+
         const { data, error } = await supabase
             .from("events")
             .update({ gallery_album_id: null, photo_highlights: [] })

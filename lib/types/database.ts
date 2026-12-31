@@ -1,3 +1,5 @@
+import type { RichDocument } from "@/lib/rich-text"
+
 export interface Testimony {
     id: string;
     created_at: string;
@@ -45,6 +47,28 @@ export interface Event {
     gallery_album_id: string | null;
     /** In display order. Always empty without an album. */
     photo_highlights: PhotoHighlight[];
+    /** Shown below 1024px. Set together with its source. */
+    hero_photo: string | null;
+    hero_photo_source: "upload" | "gallery" | null;
+    /** Percentages from the left and the top. */
+    hero_focal_x: number;
+    hero_focal_y: number;
+    /** Read from the flyer. */
+    flyer_background: string | null;
+    flyer_accent: string | null;
+    /** Chosen by an admin; they win over the flyer's colours. */
+    hero_background: string | null;
+    hero_accent: string | null;
+    /** Small copy of cover_image. */
+    cover_thumbnail: string | null;
+    /** The verse itself; `scripture` holds the reference. */
+    scripture_text: string | null;
+    scripture_translation: string | null;
+    /** Set together with its link. */
+    button_label: string | null;
+    button_link: string | null;
+    /** Null until edited with the rich text editor; full_description is the plain copy. */
+    details_rich: RichDocument | null;
     created_at: string;
     updated_at: string | null;
 }

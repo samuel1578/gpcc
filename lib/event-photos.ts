@@ -5,7 +5,7 @@ import type { Event, PhotoHighlight } from "@/lib/types/database"
 export const MAX_HIGHLIGHTS = 8
 export const MAX_ALT_LENGTH = 200
 
-function isHttpsUrl(value: string): boolean {
+export function isHttpsUrl(value: string): boolean {
     try {
         return new URL(value).protocol === "https:"
     } catch {

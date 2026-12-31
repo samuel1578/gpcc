@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm, useFieldArray } from "react-hook-form"
+import { useForm, useFieldArray, type FieldPath } from "react-hook-form"
 import { Loader2, Save, ChevronLeft, Plus, Trash2, Calendar, Clock, MapPin } from "lucide-react"
 import { toast } from "sonner"
 
@@ -121,11 +121,15 @@ export function EventForm({ initialData }: EventFormProps) {
 
         if (!result.ok) {
             setSaveError(result.error)
+            for (const [name, message] of Object.entries(result.fieldErrors ?? {})) {
+                form.setError(name as FieldPath<EventFormValues>, { type: "server", message })
+            }
             toast.error("Save failed", { description: result.error })
             return
         }
 
-        toast.success(initialData ? "Event updated successfully" : "Event created successfully")
+        if (result.warning) toast.warning("Event saved", { description: result.warning, duration: Infinity, closeButton: true })
+        else toast.success(initialData ? "Event updated successfully" : "Event created successfully")
         router.push("/admin/events")
         router.refresh()
     }
