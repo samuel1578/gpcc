@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation"
 import { getEventBySlug, getPublishedEvents } from "@/lib/data/events"
 import { Reveal, RevealStagger } from "@/components/motion/reveal"
-import { Calendar, MapPin, Clock, BookOpen, ChevronLeft } from "lucide-react"
+import { Calendar, MapPin, Clock, ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { format } from "date-fns"
 import { AdaptivePoster } from "../adaptive-poster"
 import { PhotoHighlights } from "../_components/photo-highlights"
+import { EventDetailsText } from "@/components/events/rich-text"
+import { ScriptureBlock } from "@/components/events/scripture-block"
 import { getImageSize, type ImageSize } from "@/lib/image-size"
 
 export const revalidate = 86400
@@ -160,17 +162,9 @@ function SeasonEventLayout({ event, dateLabel, posterSize, scheduleItems }: Layo
                         </RevealStagger>
 
                         {/* Scripture Callout */}
-                        {event.scripture && (
+                        {(event.scripture || event.scripture_text) && (
                             <Reveal delay={0.15}>
-                                <div className="p-6 sm:p-8 rounded-2xl bg-white/5 border border-white/10 shadow-xl relative overflow-hidden">
-                                    <BookOpen className="absolute right-4 bottom-4 h-24 w-24 text-white/[0.02] pointer-events-none" />
-                                    <p className="font-display text-lg sm:text-xl font-medium text-white/90 italic leading-relaxed">
-                                        "{event.scripture}"
-                                    </p>
-                                    <span className="block mt-3 text-xs font-bold uppercase tracking-widest text-red-500">
-                                        Anchor Scripture
-                                    </span>
-                                </div>
+                                <ScriptureBlock event={event} theme="dark" />
                             </Reveal>
                         )}
 
@@ -206,20 +200,21 @@ function SeasonEventLayout({ event, dateLabel, posterSize, scheduleItems }: Layo
                 <div className="grid gap-12 lg:grid-cols-12 pt-8">
                     <div className="lg:col-span-7 space-y-6">
                         <Reveal>
-                            <h3 className="font-display text-2xl font-bold text-white border-b border-white/10 pb-3">
+                            <h2 className="font-display text-2xl font-bold text-white border-b border-white/10 pb-3">
                                 About the Campaign
-                            </h3>
+                            </h2>
                         </Reveal>
                         <Reveal delay={0.1}>
                             <p className="body-lg text-white/70 leading-relaxed font-light">
                                 {event.short_description}
                             </p>
                         </Reveal>
-                        {event.full_description && (
+                        {(event.details_rich || event.full_description) && (
                             <Reveal delay={0.15}>
-                                <div className="text-white/60 leading-relaxed font-light whitespace-pre-line space-y-4">
-                                    {event.full_description}
-                                </div>
+                                <EventDetailsText
+                                    event={event}
+                                    className="text-white/60 leading-relaxed font-light [--rich-text-link:#fca5a5] [--rich-text-strong:rgba(255,255,255,0.9)]"
+                                />
                             </Reveal>
                         )}
                     </div>
@@ -303,17 +298,9 @@ function WeekEventLayout({ event, dateLabel, posterSize, scheduleItems }: Layout
                         </RevealStagger>
 
                         {/* Anchor Scripture */}
-                        {event.scripture && (
+                        {(event.scripture || event.scripture_text) && (
                             <Reveal delay={0.15}>
-                                <div className="p-6 sm:p-8 rounded-2xl bg-white border border-black/5 shadow-sm relative overflow-hidden">
-                                    <BookOpen className="absolute right-4 bottom-4 h-24 w-24 text-black/[0.01] pointer-events-none" />
-                                    <p className="font-display text-lg sm:text-xl font-medium text-ink italic leading-relaxed">
-                                        "{event.scripture}"
-                                    </p>
-                                    <span className="block mt-3 text-xs font-bold uppercase tracking-widest text-red-600">
-                                        Anchor Scripture
-                                    </span>
-                                </div>
+                                <ScriptureBlock event={event} theme="light" />
                             </Reveal>
                         )}
 
@@ -386,17 +373,13 @@ function WeekEventLayout({ event, dateLabel, posterSize, scheduleItems }: Layout
 
                         {/* About/Description */}
                         <div className="space-y-4 pt-4">
-                            <h3 className="font-display text-2xl font-bold text-ink border-b border-black/5 pb-2">
+                            <h2 className="font-display text-2xl font-bold text-ink border-b border-black/5 pb-2">
                                 Event Details
-                            </h3>
+                            </h2>
                             <p className="body-lg text-ink-muted leading-relaxed font-light">
                                 {event.short_description}
                             </p>
-                            {event.full_description && (
-                                <div className="text-ink-muted leading-relaxed font-light whitespace-pre-line space-y-4 text-sm">
-                                    {event.full_description}
-                                </div>
-                            )}
+                            <EventDetailsText event={event} className="text-ink-muted leading-relaxed font-light text-sm" />
                         </div>
                     </div>
                 </div>

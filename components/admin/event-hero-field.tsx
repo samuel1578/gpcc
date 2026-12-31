@@ -34,8 +34,20 @@ interface EventHeroFieldProps {
 /** Hero photo, colours and button, with a live preview. Must be inside the event form. */
 export function EventHeroField({ disabled, onBusyChange }: EventHeroFieldProps) {
     const { control } = useFormContext<EventFormValues>()
-    const values = useWatch({ control }) as EventFormValues
-    const albumId = values.gallery_album_id ?? null
+    // Only these, so that typing in Event Details does not redraw the preview.
+    const [title, theme, venue, start_date, end_date, cover_image] = useWatch({
+        control,
+        name: ["title", "theme", "venue", "start_date", "end_date", "cover_image"],
+    })
+    const [gallery_album_id, hero_photo, hero_focal_x, hero_focal_y, button_label, button_link] = useWatch({
+        control,
+        name: ["gallery_album_id", "hero_photo", "hero_focal_x", "hero_focal_y", "button_label", "button_link"],
+    })
+    const [flyer_background, flyer_accent, hero_background, hero_accent] = useWatch({
+        control,
+        name: ["flyer_background", "flyer_accent", "hero_background", "hero_accent"],
+    })
+    const albumId = gallery_album_id ?? null
 
     const [album, setAlbum] = useState<AlbumRead | null>(null)
     const [attempt, setAttempt] = useState(0)
@@ -51,20 +63,20 @@ export function EventHeroField({ disabled, onBusyChange }: EventHeroFieldProps) 
     }, [albumId, attempt])
 
     const galleryHref = album?.status === "found" && album.album.visible ? `/gallery/${album.album.id}` : null
-    const photo: HeroPhoto | null = values.hero_photo
-        ? { url: values.hero_photo, sources: [], focalX: values.hero_focal_x ?? 50, focalY: values.hero_focal_y ?? 50 }
+    const photo: HeroPhoto | null = hero_photo
+        ? { url: hero_photo, sources: [], focalX: hero_focal_x ?? 50, focalY: hero_focal_y ?? 50 }
         : null
     const previewEvent = {
-        title: values.title,
-        theme: values.theme || null,
-        venue: values.venue || null,
-        start_date: values.start_date,
-        end_date: values.end_date,
-        cover_image: values.cover_image || null,
-        flyer_background: values.flyer_background ?? null,
-        flyer_accent: values.flyer_accent ?? null,
-        hero_background: values.hero_background?.toLowerCase() ?? null,
-        hero_accent: values.hero_accent?.toLowerCase() ?? null,
+        title,
+        theme: theme || null,
+        venue: venue || null,
+        start_date,
+        end_date,
+        cover_image: cover_image || null,
+        flyer_background: flyer_background ?? null,
+        flyer_accent: flyer_accent ?? null,
+        hero_background: hero_background?.toLowerCase() ?? null,
+        hero_accent: hero_accent?.toLowerCase() ?? null,
     }
 
     return (
@@ -90,7 +102,7 @@ export function EventHeroField({ disabled, onBusyChange }: EventHeroFieldProps) 
 
             <div className="space-y-3">
                 <h4 className={LABEL}>Live preview</h4>
-                <HeroPreview event={previewEvent} photo={photo} button={getHeroButton(values, galleryHref)} />
+                <HeroPreview event={previewEvent} photo={photo} button={getHeroButton({ button_label, button_link }, galleryHref)} />
             </div>
         </Card>
     )

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useFieldArray, type FieldPath } from "react-hook-form"
@@ -9,6 +10,7 @@ import { toast } from "sonner"
 
 import { eventSchema, type EventFormValues } from "@/lib/validations/event"
 import { createEvent, updateEvent } from "@/lib/actions/events"
+import { plainTextToBlocks, readRichDocument } from "@/lib/rich-text"
 import { prepareFlyer } from "@/lib/flyer"
 import { runAction } from "@/lib/run-action"
 import { useLeaveWarning } from "@/hooks/use-leave-warning"
@@ -39,6 +41,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+
+/** Loaded only here, and only in the browser: no public page may import the editor. */
+const RichTextEditor = dynamic(() => import("@/components/admin/rich-text-editor"), {
+    ssr: false,
+    loading: () => <div className="min-h-[280px] animate-pulse rounded-md border border-input bg-white" />,
+})
 
 const UNSAVED_CHANGES = "This event has unsaved changes. Leave without saving them?"
 
@@ -71,7 +79,10 @@ export function EventForm({ initialData }: EventFormProps) {
                 theme: initialData.theme || "",
                 scripture: initialData.scripture || "",
                 short_description: initialData.short_description || "",
-                full_description: initialData.full_description || "",
+                scripture_text: initialData.scripture_text ?? "",
+                scripture_translation: initialData.scripture_translation ?? "",
+                // Undefined until edited, which leaves both stored versions exactly as they are.
+                details_rich: undefined,
                 venue: initialData.venue || "",
                 start_date: initialData.start_date ? initialData.start_date.substring(0, 10) : "",
                 end_date: initialData.end_date ? initialData.end_date.substring(0, 10) : "",
@@ -102,7 +113,9 @@ export function EventForm({ initialData }: EventFormProps) {
                 theme: "",
                 scripture: "",
                 short_description: "",
-                full_description: "",
+                scripture_text: "",
+                scripture_translation: "",
+                details_rich: undefined,
                 venue: "",
                 start_date: "",
                 end_date: "",
@@ -125,6 +138,14 @@ export function EventForm({ initialData }: EventFormProps) {
                 button_label: "",
                 button_link: "",
             },
+    })
+
+    const [initialDetails] = useState(() => {
+        const formatted = readRichDocument(initialData?.details_rich)
+        return {
+            blocks: formatted ?? plainTextToBlocks(initialData?.full_description),
+            isDamaged: Boolean(initialData?.details_rich) && !formatted,
+        }
     })
 
     const { fields, append, remove } = useFieldArray({
@@ -348,15 +369,17 @@ export function EventForm({ initialData }: EventFormProps) {
                                         </FormItem>
                                     )}
                                 />
-
                                 <FormField
                                     control={form.control}
-                                    name="scripture"
+                                    name="venue"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Scripture Reference</FormLabel>
+                                            <FormLabel className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Venue</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="e.g. Psalm 23:1" {...field} value={field.value || ""} className="bg-white" />
+                                                <div className="relative">
+                                                    <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted/50" />
+                                                    <Input placeholder="e.g. Main Auditorium, GPCC" {...field} value={field.value || ""} className="bg-white pl-10" />
+                                                </div>
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -364,22 +387,51 @@ export function EventForm({ initialData }: EventFormProps) {
                                 />
                             </div>
 
-                            <FormField
-                                control={form.control}
-                                name="venue"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Venue</FormLabel>
-                                        <FormControl>
-                                            <div className="relative">
-                                                <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted/50" />
-                                                <Input placeholder="e.g. Main Auditorium, GPCC" {...field} value={field.value || ""} className="bg-white pl-10" />
-                                            </div>
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            <fieldset className="space-y-4 rounded-xl bg-black/5 p-4">
+                                <legend className="sr-only">Scripture</legend>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <FormField
+                                        control={form.control}
+                                        name="scripture"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Scripture Reference</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="e.g. Psalm 23:1" {...field} value={field.value || ""} className="bg-white" />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="scripture_translation"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Translation</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="e.g. NKJV" maxLength={40} {...field} value={field.value ?? ""} className="bg-white" />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </div>
+                                <FormField
+                                    control={form.control}
+                                    name="scripture_text"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Verse Text</FormLabel>
+                                            <FormControl>
+                                                <Textarea placeholder="The words of the verse" maxLength={1000} {...field} value={field.value ?? ""} className="bg-white min-h-[80px]" />
+                                            </FormControl>
+                                            <FormDescription className="text-[11px]">Quote marks are added for you. Without a verse, the page shows only the reference.</FormDescription>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </fieldset>
 
                             <FormField
                                 control={form.control}
@@ -397,14 +449,25 @@ export function EventForm({ initialData }: EventFormProps) {
 
                             <FormField
                                 control={form.control}
-                                name="full_description"
-                                render={({ field }) => (
+                                name="details_rich"
+                                render={({ field, fieldState }) => (
                                     <FormItem>
-                                        <FormLabel className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Full Description</FormLabel>
-                                        <FormControl>
-                                            <Textarea placeholder="Detailed description of the campaign, speakers, sessions, and expectations..." {...field} value={field.value || ""} className="bg-white min-h-[160px]" />
-                                        </FormControl>
-                                        <FormMessage />
+                                        {/* The editor is not an input, so a label element cannot point to it. */}
+                                        <p aria-hidden className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Event Details</p>
+                                        {initialDetails.isDamaged && (
+                                            <p role="alert" className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-700">
+                                                The formatted version could not be read, so this is the plain text the page shows. Edit it to replace the damaged version.
+                                            </p>
+                                        )}
+                                        <RichTextEditor
+                                            label="Event Details"
+                                            initialBlocks={initialDetails.blocks}
+                                            onChange={field.onChange}
+                                            disabled={isLoading}
+                                            isInvalid={fieldState.invalid}
+                                            describedBy={fieldState.invalid ? "event-details-error" : undefined}
+                                        />
+                                        {fieldState.error?.message && <p id="event-details-error" role="alert" className="text-sm text-destructive">{fieldState.error.message}</p>}
                                     </FormItem>
                                 )}
                             />

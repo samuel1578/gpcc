@@ -8,6 +8,7 @@ import { getAlbumById } from "@/lib/actions/gallery"
 import { denyNonAdmin } from "@/lib/auth/deny-non-admin"
 import { actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
 import { readEventPhotos, sameHighlights } from "@/lib/event-photos"
+import { readRichDocument, toPlainText, type RichDocument } from "@/lib/rich-text"
 import { getEventFilePath, removeUnusedEventFiles } from "@/lib/event-files"
 import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 import type { z, ZodError } from "zod"
@@ -139,6 +140,12 @@ function saveFailure(error: { code: string; message: string }): ActionFailure {
     return actionFailure(`The event could not be saved (${error.code || "no response"}).`)
 }
 
+/** Event Details are edited as rich text only. Omitted means unchanged, for the plain copy too. */
+function getPlainDetails(details: RichDocument | null | undefined): { full_description?: string | null } {
+    if (details === undefined) return {}
+    return { full_description: toPlainText(readRichDocument(details) ?? []) || null }
+}
+
 export async function createEvent(values: EventFormValues): Promise<ActionResult> {
     const denied = await denyNonAdmin()
     if (denied) return denied
@@ -158,7 +165,7 @@ export async function createEvent(values: EventFormValues): Promise<ActionResult
         const supabase = await createClient()
         const { error } = await supabase
             .from("events")
-            .insert([validatedFields])
+            .insert([{ ...validatedFields, ...getPlainDetails(validatedFields.details_rich) }])
             .select("id")
             .single()
 
@@ -231,7 +238,7 @@ export async function updateEvent(id: string, values: EventFormValues | z.infer<
 
         const { data, error } = await supabase
             .from("events")
-            .update(updatePayload)
+            .update({ ...updatePayload, ...getPlainDetails(updatePayload.details_rich) })
             .eq("id", id)
             .select("slug")
             .single()

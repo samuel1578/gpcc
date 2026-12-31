@@ -238,6 +238,79 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
+  /* Event Details, on the page and in the admin editor */
+  .rich-text {
+    overflow-wrap: anywhere;
+  }
+
+  .rich-text > * + * {
+    margin-top: 1em;
+  }
+
+  .rich-text :is(h2, h3, h4) {
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--rich-text-strong, var(--text-primary));
+  }
+
+  /* The editor uses h2 and h3; the page shows them as h3 and h4, below its own h2. */
+  .rich-text:is(.tiptap) h2,
+  .rich-text:not(.tiptap) h3 {
+    font-size: 1.6em;
+  }
+
+  .rich-text:is(.tiptap) h3,
+  .rich-text h4 {
+    font-size: 1.3em;
+  }
+
+  .rich-text > * + :is(h2, h3, h4) {
+    margin-top: 1.4em;
+  }
+
+  .rich-text > :is(h2, h3, h4) + * {
+    margin-top: 0.5em;
+  }
+
+  .rich-text strong {
+    font-weight: 700;
+    color: var(--rich-text-strong, var(--text-primary));
+  }
+
+  .rich-text :is(ul, ol) {
+    padding-left: 1.6em;
+  }
+
+  .rich-text ul {
+    list-style: disc;
+  }
+
+  .rich-text ol {
+    list-style: decimal;
+  }
+
+  .rich-text li + li,
+  .rich-text li > * + * {
+    margin-top: 0.35em;
+  }
+
+  .rich-text blockquote {
+    border-left: 3px solid var(--accent-gold);
+    padding-left: 1.1em;
+    font-style: italic;
+  }
+
+  .rich-text blockquote > * + * {
+    margin-top: 0.75em;
+  }
+
+  .rich-text a {
+    color: var(--rich-text-link, #b91c1c);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .text-balance {
     text-wrap: balance;
   }

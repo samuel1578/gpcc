@@ -30,7 +30,6 @@ const eventFields = z.object({
     theme: z.string().max(255).optional().nullable().or(z.literal("")),
     scripture: z.string().max(255).optional().nullable().or(z.literal("")),
     short_description: z.string().min(1, "Short description is required"),
-    full_description: z.string().optional().nullable().or(z.literal("")),
     venue: z.string().max(255).optional().nullable().or(z.literal("")),
     start_date: z.string().min(1, "Start date is required"),
     end_date: z.string().min(1, "End date is required"),
@@ -67,6 +66,7 @@ const eventFields = z.object({
             (value) => !value || isSafeLink(value) || isSitePath(value),
             "Use a full web address (https://…), mailto:, tel:, or a page on this site such as /give",
         ),
+    // The server writes its plain copy to full_description.
     details_rich: richDocumentSchema.nullable().optional(),
 })
 
