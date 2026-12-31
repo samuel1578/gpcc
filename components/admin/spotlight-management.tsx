@@ -16,13 +16,8 @@ import {
     reorderSpotlightImages,
     type SpotlightImage,
 } from "@/lib/actions/spotlight"
+import { HOMEPAGE_PHOTO_LIMIT } from "@/lib/spotlight"
 import { uploadToR2 } from "@/lib/upload"
-
-const ASPECT_OPTIONS = [
-    { label: "Portrait", value: "3/4" },
-    { label: "Landscape", value: "4/3" },
-    { label: "Square", value: "1/1" },
-] as const
 
 export function SpotlightManagement({ initialImages }: { initialImages: SpotlightImage[] }) {
     const router = useRouter()
@@ -58,7 +53,7 @@ export function SpotlightManagement({ initialImages }: { initialImages: Spotligh
         setIsUploading(true)
         try {
             const url = await uploadToR2("spotlight", file)
-            await addSpotlightImage(url, "", "4/3")
+            await addSpotlightImage(url, "")
             toast.success("Image added")
             router.refresh()
         } catch {
@@ -69,9 +64,9 @@ export function SpotlightManagement({ initialImages }: { initialImages: Spotligh
         }
     }
 
-    async function handleLabelSave(id: string, label: string, aspect: string) {
+    async function handleLabelSave(id: string, label: string) {
         try {
-            await updateSpotlightImage(id, { label, aspect })
+            await updateSpotlightImage(id, label)
             toast.success("Saved")
             router.refresh()
         } catch {
@@ -93,7 +88,10 @@ export function SpotlightManagement({ initialImages }: { initialImages: Spotligh
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-end">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-ink-muted">
+                    The homepage shows the first {HOMEPAGE_PHOTO_LIMIT} photos, in this order. Labels describe the photos to screen readers.
+                </p>
                 <Button onClick={() => setIsAdding(true)} className="gap-2 bg-red-600 hover:bg-red-700 text-white">
                     <Plus className="h-4 w-4" />
                     Add Image
@@ -129,12 +127,11 @@ function SpotlightCard({
     onDelete,
 }: {
     image: SpotlightImage
-    onSave: (id: string, label: string, aspect: string) => void
+    onSave: (id: string, label: string) => void
     onDelete: (id: string) => void
 }) {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: image.id })
     const [label, setLabel] = useState(image.label)
-    const [aspect, setAspect] = useState(image.aspect)
     const style = {
         transform: CSS.Transform.toString(transform),
         transition,
@@ -169,20 +166,11 @@ function SpotlightCard({
                     placeholder="Label"
                     className="text-sm"
                 />
-                <select
-                    value={aspect}
-                    onChange={(e) => setAspect(e.target.value)}
-                    className="w-full rounded-md border border-black/10 text-sm p-2"
-                >
-                    {ASPECT_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                    ))}
-                </select>
                 <Button
                     size="sm"
                     variant="outline"
                     className="w-full"
-                    onClick={() => onSave(image.id, label, aspect)}
+                    onClick={() => onSave(image.id, label)}
                 >
                     Save
                 </Button>

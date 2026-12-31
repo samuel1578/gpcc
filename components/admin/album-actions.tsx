@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { updateAlbum, deleteAlbum, getLinkedEvents, type Album } from "@/lib/actions/gallery"
 import { runAction, runRead } from "@/lib/run-action"
+import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 
 interface AlbumActionsProps {
     album: Album
@@ -25,6 +26,8 @@ interface AlbumActionsProps {
 export function AlbumActions({ album }: AlbumActionsProps) {
     const router = useRouter()
     const [isLoading, setIsLoading] = useState(false)
+    // The homepage depends on this album. The server refuses these changes too.
+    const isSpotlight = album.title === SPOTLIGHT_ALBUM_TITLE
 
     async function onToggleVisibility() {
         setIsLoading(true)
@@ -81,17 +84,23 @@ export function AlbumActions({ album }: AlbumActionsProps) {
                         <Edit2 className="h-4 w-4" /> Edit Album
                     </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onToggleVisibility} className="gap-2 cursor-pointer">
-                    {album.visible ? (
-                        <><EyeOff className="h-4 w-4" /> Hide</>
-                    ) : (
-                        <><Eye className="h-4 w-4" /> Show</>
-                    )}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-white/10" />
-                <DropdownMenuItem onClick={onDelete} className="gap-2 text-red-500 hover:text-red-400 cursor-pointer">
-                    <Trash2 className="h-4 w-4" /> Delete
-                </DropdownMenuItem>
+                {(!isSpotlight || album.visible) && (
+                    <DropdownMenuItem onClick={onToggleVisibility} className="gap-2 cursor-pointer">
+                        {album.visible ? (
+                            <><EyeOff className="h-4 w-4" /> Hide</>
+                        ) : (
+                            <><Eye className="h-4 w-4" /> Show</>
+                        )}
+                    </DropdownMenuItem>
+                )}
+                {!isSpotlight && (
+                    <>
+                        <DropdownMenuSeparator className="bg-white/10" />
+                        <DropdownMenuItem onClick={onDelete} className="gap-2 text-red-500 hover:text-red-400 cursor-pointer">
+                            <Trash2 className="h-4 w-4" /> Delete
+                        </DropdownMenuItem>
+                    </>
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     )

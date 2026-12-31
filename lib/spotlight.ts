@@ -3,25 +3,32 @@ import type { SpotlightImage } from "@/lib/actions/spotlight"
 
 export const SPOTLIGHT_ALBUM_TITLE = "__homepage_spotlight__"
 
-/** Each image's caption stores JSON: { label, aspect }. */
+/** The homepage shows this many photos, in admin order. */
+export const HOMEPAGE_PHOTO_LIMIT = 16
+
+/** A photo as the homepage shows it, with its real size in pixels. */
+export type HomepagePhoto = Pick<SpotlightImage, "url" | "label"> & { width: number; height: number }
+
+/**
+ * Captions saved on the Spotlight page are JSON: { label }, and { aspect } on
+ * older photos. The album page saves a filename instead, which has no fields.
+ */
+export function readCaptionFields(caption: string | null | undefined): Record<string, unknown> {
+    try {
+        const data: unknown = JSON.parse(caption ?? "")
+        return typeof data === "object" && data !== null && !Array.isArray(data) ? { ...data } : {}
+    } catch {
+        return {}
+    }
+}
+
 export function toSpotlightImages(album: Pick<Album, "images">): SpotlightImage[] {
     return (album.images ?? []).map((img, index) => {
-        let label = ""
-        let aspect = "4/3"
-        try {
-            if (img.caption) {
-                const data = JSON.parse(img.caption)
-                label = data.label || ""
-                aspect = data.aspect || "4/3"
-            }
-        } catch (e) {
-            // Fallback for legacy/malformed
-        }
+        const { label } = readCaptionFields(img.caption)
         return {
             id: img.url,
             url: img.url,
-            label,
-            aspect,
+            label: typeof label === "string" ? label : "",
             order: index
         }
     })

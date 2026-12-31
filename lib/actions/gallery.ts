@@ -140,12 +140,37 @@ export async function createAlbum(formData: FormData): Promise<CreateAlbumResult
     return { ok: true, albumId }
 }
 
+/**
+ * Why a change to an album's title or visibility, or its deletion, is refused.
+ * The homepage finds its photos by the spotlight album's title, so that album
+ * stays as it is and no other album may take the title. Refuses if the albums
+ * cannot be checked.
+ */
+async function refuseSpotlightChange(id: string, change: "delete" | Partial<AlbumSettings>): Promise<ActionFailure | null> {
+    const list = await readAlbums({ cache: "no-store" })
+    if (list.status === "error") return actionFailure("The album could not be checked, so nothing was changed. Please try again.")
+
+    const isSpotlight = list.albums.some((album) => album.id === id && album.title === SPOTLIGHT_ALBUM_TITLE)
+    if (change === "delete") {
+        return isSpotlight ? actionFailure("The homepage spotlight album cannot be deleted.") : null
+    }
+    if (!isSpotlight) {
+        return change.title?.trim() === SPOTLIGHT_ALBUM_TITLE ? actionFailure("This title is reserved for the homepage spotlight.") : null
+    }
+    if (change.title !== undefined && change.title !== SPOTLIGHT_ALBUM_TITLE) return actionFailure("The homepage spotlight album cannot be renamed.")
+    if (change.visible) return actionFailure("The homepage spotlight album must stay hidden from the public gallery.")
+    return null
+}
+
 export async function updateAlbum(id: string, data: Partial<AlbumSettings>): Promise<ActionResult> {
     const denied = await denyNonAdmin()
     if (denied) return denied
 
     // Pick the fields: a settings save must never carry a photo list.
     const { title, span, cover_url, visible } = data
+    const refused = await refuseSpotlightChange(id, { title, visible })
+    if (refused) return refused
+
     const result = await sendToWorker(`/albums/${encodeURIComponent(id)}`, "PATCH", "Could not update the album", { title, span, cover_url, visible })
     if (result.ok) revalidateGallery(id)
     return result
@@ -164,6 +189,9 @@ export async function getLinkedEvents(albumId: string): Promise<{ status: "found
 export async function deleteAlbum(id: string): Promise<DeleteAlbumResult> {
     const denied = await denyNonAdmin()
     if (denied) return denied
+
+    const refused = await refuseSpotlightChange(id, "delete")
+    if (refused) return refused
 
     const result = await sendToWorker(`/albums/${encodeURIComponent(id)}`, "DELETE", "Could not delete the album")
     if (!result.ok) return result

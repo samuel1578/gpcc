@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 import { getAlbumById } from "@/lib/actions/gallery"
+import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 import { Reveal } from "@/components/motion/reveal"
 import { GalleryLoadError } from "@/components/admin/gallery-load-error"
 import { AlbumSettingsForm } from "@/components/admin/album-settings-form"
@@ -52,7 +53,18 @@ export default async function AlbumDetailPage({ params }: { params: Promise<{ id
             <div className="space-y-12">
                 <section className="space-y-6">
                     <h2 className="font-display text-xl font-semibold text-ink">Album Settings</h2>
-                    <AlbumSettingsForm album={album} />
+                    {album.title === SPOTLIGHT_ALBUM_TITLE ? (
+                        <p className="text-ink-muted">
+                            The homepage uses this album, so it cannot be renamed, shown in the public gallery or deleted.
+                            Add photo labels on the{" "}
+                            <Link href="/admin/gallery/spotlight" className="font-medium text-ink underline">
+                                Homepage Spotlight
+                            </Link>{" "}
+                            page.
+                        </p>
+                    ) : (
+                        <AlbumSettingsForm album={album} />
+                    )}
                 </section>
 
                 <section className="space-y-6">

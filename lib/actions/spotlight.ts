@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidateGallery } from "@/lib/cache"
-import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
+import { SPOTLIGHT_ALBUM_TITLE, readCaptionFields, toSpotlightImages } from "@/lib/spotlight"
 import { requireAdminAuth } from "@/lib/actions/auth"
 import type { ActionResult } from "@/lib/action-result"
 import type { GalleryReadError } from "@/lib/gallery-read"
@@ -19,7 +19,6 @@ export type SpotlightImage = {
     id: string       // use the image's url as its stable id
     url: string
     label: string
-    aspect: string   // e.g. "4/5", "4/3", "4/4"
     order: number
 }
 
@@ -49,7 +48,7 @@ async function loadSpotlightAlbum(): Promise<Album> {
  * 1. getSpotlightImages()
  * - Find the album with title === SPOTLIGHT_ALBUM_TITLE and map its images[].
  * - If the album does not exist, there are no images.
- * - Each GalleryImage's `caption` field stores a JSON string: JSON.stringify({ label, aspect }).
+ * - Each GalleryImage's `caption` field stores a JSON string: JSON.stringify({ label }).
  */
 export async function getSpotlightImages(): Promise<{ status: "found"; images: SpotlightImage[] } | GalleryReadError> {
     await requireAdminAuth()
@@ -88,50 +87,34 @@ export async function ensureSpotlightAlbum(): Promise<string> {
 }
 
 /**
- * 3. addSpotlightImage(url: string, label: string, aspect: string): void
+ * 3. addSpotlightImage(url: string, label: string): void
  * - Call ensureSpotlightAlbum() to get the album id.
- * - Call addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label, aspect }) }])
+ * - Call addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label }) }])
  */
-export async function addSpotlightImage(url: string, label: string, aspect: string): Promise<void> {
+export async function addSpotlightImage(url: string, label: string): Promise<void> {
     await requireAdminAuth()
 
     const albumId = await ensureSpotlightAlbum()
-    throwIfFailed(await addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label, aspect }) }]))
+    throwIfFailed(await addImagesToAlbum(albumId, [{ url, caption: JSON.stringify({ label }) }]))
     revalidateGallery(albumId)
 }
 
 /**
- * 4. updateSpotlightImage(id: string, data: { label?: string; aspect?: string }): void
+ * 4. updateSpotlightImage(id: string, label: string): void
  * - Load the album; fail if it cannot be loaded.
- * - Find the image where image.url === id, merge in the new label/aspect.
+ * - Find the image where image.url === id and set its label. A caption that is
+ *   only a filename is replaced; other saved caption fields are kept.
  * - Call reorderAlbumImages(albumId, images) with the full updated array.
  */
-export async function updateSpotlightImage(id: string, data: { label?: string; aspect?: string }): Promise<void> {
+export async function updateSpotlightImage(id: string, label: string): Promise<void> {
     await requireAdminAuth()
 
     const album = await loadSpotlightAlbum()
     if (!album.images.some(img => img.url === id)) throw new Error("This image is no longer in the spotlight")
 
-    const updatedImages = album.images.map(img => {
-        if (img.url === id) {
-            let currentData = { label: "", aspect: "4/3" }
-            try {
-                if (img.caption) {
-                    currentData = { ...currentData, ...JSON.parse(img.caption) }
-                }
-            } catch (e) { }
-
-            const newData = {
-                label: data.label !== undefined ? data.label : currentData.label,
-                aspect: data.aspect !== undefined ? data.aspect : currentData.aspect
-            }
-            return {
-                ...img,
-                caption: JSON.stringify(newData)
-            }
-        }
-        return img
-    })
+    const updatedImages = album.images.map(img => img.url === id
+        ? { ...img, caption: JSON.stringify({ ...readCaptionFields(img.caption), label }) }
+        : img)
 
     throwIfFailed(await reorderAlbumImages(album.id, updatedImages))
     revalidateGallery(album.id)

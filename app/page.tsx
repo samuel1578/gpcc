@@ -42,11 +42,11 @@ export default async function HomePage() {
         <ThemeSection />
         <FeaturedSermons sermons={spotlightSermons} />
         <PastorWelcome />
+        <GallerySection />
         <MinistriesGrid />
         <ServiceTimes />
         <MediaEvents events={homepageEvents} />
         <TestimoniesSection testimonies={featuredTestimonials} />
-        <GallerySection />
         <GivingSection />
         <ConnectSection />
       </ParallaxContent>

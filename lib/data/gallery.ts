@@ -1,10 +1,10 @@
 import { cache } from "react"
 import { REVALIDATE_SECONDS } from "@/lib/cache"
 import type { Album } from "@/lib/actions/gallery"
-import type { SpotlightImage } from "@/lib/actions/spotlight"
 import { ALBUM_ID_PATTERN, type AlbumRead } from "@/lib/gallery-read"
 import { readAlbum, readAlbums } from "@/lib/gallery-worker"
-import { SPOTLIGHT_ALBUM_TITLE, toSpotlightImages } from "@/lib/spotlight"
+import { getImageSize } from "@/lib/image-size"
+import { HOMEPAGE_PHOTO_LIMIT, SPOTLIGHT_ALBUM_TITLE, toSpotlightImages, type HomepagePhoto } from "@/lib/spotlight"
 
 /** Public read. Throws so ISR keeps serving the last good page. */
 export async function getAlbums(): Promise<Album[]> {
@@ -15,7 +15,11 @@ export async function getAlbums(): Promise<Album[]> {
     return list.albums
 }
 
-export async function getSpotlightImages(): Promise<SpotlightImage[]> {
+/** Used when a photo's size cannot be read. */
+const FALLBACK_SIZE = { width: 800, height: 1000 }
+
+/** The homepage photos with their sizes. Sizes are cached, and one that cannot be read affects only its photo. */
+export async function getSpotlightImages(): Promise<HomepagePhoto[]> {
     const albums = await getAlbums()
     const spotlight = albums.find((album) => album.title === SPOTLIGHT_ALBUM_TITLE)
     if (!spotlight) return []
@@ -27,7 +31,11 @@ export async function getSpotlightImages(): Promise<SpotlightImage[]> {
     )
     if (read.status === "not_found") return []
     if (read.status === "error") throw new Error("Failed to load spotlight album")
-    return toSpotlightImages(read.album)
+    return Promise.all(
+        toSpotlightImages(read.album)
+            .slice(0, HOMEPAGE_PHOTO_LIMIT)
+            .map(async ({ url, label }) => ({ url, label, ...((await getImageSize(url)) ?? FALLBACK_SIZE) })),
+    )
 }
 
 /**
