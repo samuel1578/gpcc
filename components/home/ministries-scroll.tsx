@@ -234,6 +234,8 @@ export function MinistriesScroll() {
                         <Swiper
                             slidesPerView={1.15}
                             spaceBetween={12}
+                            // Fit the cards on screen, so the tall last card does not leave a gap under the others.
+                            autoHeight
                             onSwiper={(swiper) => {
                                 mobileSwiperRef.current = swiper
                             }}
@@ -256,26 +258,22 @@ export function MinistriesScroll() {
                                         </div>
 
                                         {/* Narrative Text Panel */}
-                                        <div className="relative w-full rounded-2xl glass-panel shadow-lg flex flex-col overflow-hidden h-auto min-h-[220px] px-5 pt-5 pb-10 text-center items-center">
-                                            <AnimatePresence mode="wait">
-                                                {activeIndex === index && (
-                                                    <motion.div
-                                                        key={`mobile-text-${index}`}
-                                                        variants={textVariants}
-                                                        initial="initial"
-                                                        animate="animate"
-                                                        exit="exit"
-                                                        transition={{ duration: 0.4, ease: "easeOut" }}
-                                                        className="space-y-3"
-                                                    >
-                                                        <h3 className="font-display font-bold leading-tight text-ink text-xl">{m.name}</h3>
-                                                        <p className="text-sm text-ink-muted leading-relaxed line-clamp-4">{m.description}</p>
-                                                        <EngravedButton href="/ministries" size="sm" ariaLabel={`Explore the ${m.name}`}>
-                                                            Explore <ArrowUpRight className="h-4 w-4" />
-                                                        </EngravedButton>
-                                                    </motion.div>
-                                                )}
-                                            </AnimatePresence>
+                                        <div className="relative w-full rounded-2xl glass-panel shadow-lg flex flex-col overflow-hidden h-auto px-5 pt-5 pb-10 text-center items-center">
+                                            {/* Always rendered, so the card keeps its height while its text is hidden. */}
+                                            <motion.div
+                                                variants={textVariants}
+                                                initial="initial"
+                                                animate={activeIndex === index ? "animate" : "initial"}
+                                                inert={activeIndex !== index}
+                                                transition={{ duration: 0.4, ease: "easeOut" }}
+                                                className="space-y-3"
+                                            >
+                                                <h3 className="font-display font-bold leading-tight text-ink text-xl">{m.name}</h3>
+                                                <p className="text-sm text-ink-muted leading-relaxed line-clamp-4">{m.description}</p>
+                                                <EngravedButton href="/ministries" size="sm" ariaLabel={`Explore the ${m.name}`}>
+                                                    Explore <ArrowUpRight className="h-4 w-4" />
+                                                </EngravedButton>
+                                            </motion.div>
 
                                             {/* Pinned Mobile Dots */}
                                             <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-3">
@@ -311,36 +309,31 @@ export function MinistriesScroll() {
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent pointer-events-none" />
                                     </div>
 
-                                    <div className="relative w-full rounded-2xl glass-panel shadow-lg flex flex-col overflow-hidden h-auto min-h-[300px] px-5 pt-5 pb-10 text-center items-center">
-                                        <AnimatePresence mode="wait">
-                                            {activeIndex === MINISTRIES.length && (
-                                                <motion.div
-                                                    key="mobile-cta"
-                                                    variants={textVariants}
-                                                    initial="initial"
-                                                    animate="animate"
-                                                    exit="exit"
-                                                    transition={{ duration: 0.4, ease: "easeOut" }}
-                                                    className="space-y-4"
-                                                >
-                                                    <h3 className="font-display font-bold leading-tight text-ink text-xl">Every ministry has a seat with your name on it.</h3>
-                                                    <p className="text-sm text-ink-muted leading-relaxed">
-                                                        Whether you're stepping in for the first time or looking to go deeper in your faith journey, our ministries are open, welcoming, and waiting for you.
-                                                    </p>
-                                                    <p className="text-xs italic text-ink-muted/70">
-                                                        Come as you are. Leave changed.
-                                                    </p>
-                                                    <div className="flex flex-col gap-2 pt-1 w-full">
-                                                        <EngravedButton href="#service-times" size="sm" className="w-full">
-                                                            Visit Us This Sunday
-                                                        </EngravedButton>
-                                                        <PillButton href="/ministries" variant="ghost" size="sm" className="w-full">
-                                                            Explore All Ministries
-                                                        </PillButton>
-                                                    </div>
-                                                </motion.div>
-                                            )}
-                                        </AnimatePresence>
+                                    <div className="relative w-full rounded-2xl glass-panel shadow-lg flex flex-col overflow-hidden h-auto px-5 pt-5 pb-10 text-center items-center">
+                                        <motion.div
+                                            variants={textVariants}
+                                            initial="initial"
+                                            animate={activeIndex === MINISTRIES.length ? "animate" : "initial"}
+                                            inert={activeIndex !== MINISTRIES.length}
+                                            transition={{ duration: 0.4, ease: "easeOut" }}
+                                            className="space-y-4"
+                                        >
+                                            <h3 className="font-display font-bold leading-tight text-ink text-xl">Every ministry has a seat with your name on it.</h3>
+                                            <p className="text-sm text-ink-muted leading-relaxed">
+                                                Whether you're stepping in for the first time or looking to go deeper in your faith journey, our ministries are open, welcoming, and waiting for you.
+                                            </p>
+                                            <p className="text-xs italic text-ink-muted/70">
+                                                Come as you are. Leave changed.
+                                            </p>
+                                            <div className="flex flex-col gap-2 pt-1 w-full">
+                                                <EngravedButton href="#service-times" size="sm" className="w-full">
+                                                    Visit Us This Sunday
+                                                </EngravedButton>
+                                                <PillButton href="/ministries" variant="ghost" size="sm" className="w-full">
+                                                    Explore All Ministries
+                                                </PillButton>
+                                            </div>
+                                        </motion.div>
 
                                         {/* Pinned Mobile Dots */}
                                         <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-3">
