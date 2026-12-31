@@ -4,6 +4,7 @@ import type { Album } from "@/lib/actions/gallery"
 import { ALBUM_ID_PATTERN, type AlbumRead } from "@/lib/gallery-read"
 import { readAlbum, readAlbums } from "@/lib/gallery-worker"
 import { getImageSize } from "@/lib/image-size"
+import { VARIANT_EDGES, getVariantName } from "@/lib/image-variants"
 import { HOMEPAGE_PHOTO_LIMIT, SPOTLIGHT_ALBUM_TITLE, toSpotlightImages, type HomepagePhoto } from "@/lib/spotlight"
 
 /** Public read. Throws so ISR keeps serving the last good page. */
@@ -17,6 +18,23 @@ export async function getAlbums(): Promise<Album[]> {
 
 /** Used when a photo's size cannot be read. */
 const FALLBACK_SIZE = { width: 800, height: 1000 }
+
+/** Reads the original and its smaller copies, so a copy is offered only if it exists. */
+async function toHomepagePhoto({ url, label }: Pick<HomepagePhoto, "url" | "label">): Promise<HomepagePhoto> {
+    const [original, ...copies] = await Promise.all([
+        getImageSize(url),
+        ...VARIANT_EDGES.map(async (edge) => {
+            const copyUrl = getVariantName(url, edge)
+            const size = copyUrl === url ? null : await getImageSize(copyUrl)
+            return size && { url: copyUrl, width: size.width }
+        }),
+    ])
+
+    const sources = copies.filter((copy) => copy !== null)
+    // The largest copy is enough for any screen. Without it, offer the original too.
+    if (sources.length > 0 && !copies.at(-1) && original) sources.push({ url, width: original.width })
+    return { url, label, ...(original ?? FALLBACK_SIZE), sources }
+}
 
 /** The homepage photos with their sizes. Sizes are cached, and one that cannot be read affects only its photo. */
 export async function getSpotlightImages(): Promise<HomepagePhoto[]> {
@@ -34,7 +52,7 @@ export async function getSpotlightImages(): Promise<HomepagePhoto[]> {
     return Promise.all(
         toSpotlightImages(read.album)
             .slice(0, HOMEPAGE_PHOTO_LIMIT)
-            .map(async ({ url, label }) => ({ url, label, ...((await getImageSize(url)) ?? FALLBACK_SIZE) })),
+            .map(toHomepagePhoto),
     )
 }
 

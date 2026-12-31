@@ -6,6 +6,7 @@ import {
     getVerifiedImageType,
     isAllowedImageType,
 } from "@/lib/image-validation"
+import { VARIANT_EDGES, getVariantName } from "@/lib/image-variants"
 
 export const runtime = "nodejs"
 
@@ -13,6 +14,8 @@ export const runtime = "nodejs"
 const MAX_BODY_BYTES = MAX_UPLOAD_BYTES + 64 * 1024
 // "covers", "spotlight" or an album id. Cannot contain dots or slashes.
 const FOLDER_PATTERN = /^[A-Za-z0-9_-]{1,120}$/
+// The names this route gives to originals.
+const ORIGINAL_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|png|webp)$/
 
 function fail(error: string, status: number) {
     return NextResponse.json({ error }, { status })
@@ -52,6 +55,16 @@ export async function POST(request: Request) {
         return fail("Invalid upload", 400)
     }
 
+    let name = `${crypto.randomUUID()}.${IMAGE_EXTENSIONS[type]}`
+    // A smaller copy of an earlier upload is stored beside it.
+    const original = formData.get("original")
+    if (original !== null) {
+        const edge = VARIANT_EDGES.find((value) => String(value) === formData.get("edge"))
+        const isValid = typeof original === "string" && ORIGINAL_PATTERN.test(original) && original.endsWith(`.${IMAGE_EXTENSIONS[type]}`)
+        if (!edge || !isValid) return fail("Invalid upload", 400)
+        name = getVariantName(original, edge)
+    }
+
     const workerUrl = process.env.CLOUDFLARE_WORKER_URL
     const workerSecret = process.env.CLOUDFLARE_WORKER_SECRET
     if (!workerUrl || !workerSecret) {
@@ -59,7 +72,6 @@ export async function POST(request: Request) {
         return fail("Upload failed", 500)
     }
 
-    const name = `${crypto.randomUUID()}.${IMAGE_EXTENSIONS[type]}`
     const key = `gallery/${folder}/${name}`
     const body = new FormData()
     body.append("file", file, name)

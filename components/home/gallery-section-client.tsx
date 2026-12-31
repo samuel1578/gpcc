@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import Image from "next/image"
 import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent } from "react"
 import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import { ArrowRight } from "lucide-react"
@@ -213,6 +212,7 @@ function PhotoRow({ photos, direction, onOpen, onFail }: PhotoListProps & { dire
                             onFail={onFail}
                             className="h-[var(--row-height)]"
                             style={{ width: `calc(var(--row-height) * ${getRatio(photo)})` }}
+                            sizes={`calc(clamp(276px, 27vw, 520px) * ${getRatio(photo)})`}
                         />
                     </li>
                 ))}
@@ -305,6 +305,7 @@ function PhotoWall({ photos, paused, onOpen, onFail }: PhotoListProps & { paused
                                     width: `min(calc(var(--photo-base) * ${Math.sqrt(ratio)}), calc(100vw - 48px))`,
                                     aspectRatio: ratio,
                                 }}
+                                sizes={`min(calc(clamp(250px, 67vw, 420px) * ${Math.sqrt(ratio)}), calc(100vw - 48px))`}
                             />
                         </li>
                     )
@@ -321,6 +322,7 @@ function PhotoButton({
     onFail,
     className,
     style,
+    sizes,
 }: {
     photo: HomepagePhoto
     eager?: boolean
@@ -328,8 +330,17 @@ function PhotoButton({
     onFail: (photo: HomepagePhoto) => void
     className?: string
     style: CSSProperties
+    /** The same width as `style`, which `sizes` needs without CSS variables. */
+    sizes: string
 }) {
+    const imageRef = useRef<HTMLImageElement>(null)
     const pressedAt = useRef<{ x: number; y: number } | null>(null)
+
+    // A photo that failed before React was ready did not report it, so ask again.
+    useEffect(() => {
+        const image = imageRef.current
+        if (image?.complete && image.naturalWidth === 0) image.src = photo.url
+    }, [photo.url])
 
     const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
         pressedAt.current = { x: event.clientX, y: event.clientY }
@@ -360,12 +371,18 @@ function PhotoButton({
             )}
             style={style}
         >
-            <Image
+            {/* Not next/image: it drops srcSet while the site has image optimization turned off. */}
+            <img
+                ref={imageRef}
+                // Before src, or some browsers ignore it.
+                loading={eager ? "eager" : "lazy"}
+                decoding="async"
+                sizes={photo.sources.length > 0 ? sizes : undefined}
+                srcSet={photo.sources.map(({ url, width }) => `${url} ${width}w`).join(", ") || undefined}
                 src={photo.url}
                 alt={getAlt(photo)}
                 width={photo.width}
                 height={photo.height}
-                loading={eager ? "eager" : "lazy"}
                 draggable={false}
                 onError={() => onFail(photo)}
                 className="absolute inset-0 h-full w-full object-cover"

@@ -7,7 +7,12 @@ export const SPOTLIGHT_ALBUM_TITLE = "__homepage_spotlight__"
 export const HOMEPAGE_PHOTO_LIMIT = 16
 
 /** A photo as the homepage shows it, with its real size in pixels. */
-export type HomepagePhoto = Pick<SpotlightImage, "url" | "label"> & { width: number; height: number }
+export type HomepagePhoto = Pick<SpotlightImage, "url" | "label"> & {
+    width: number
+    height: number
+    /** Files the browser can choose from, smallest first. Empty when there is only the original. */
+    sources: { url: string; width: number }[]
+}
 
 /**
  * Captions saved on the Spotlight page are JSON: { label }, and { aspect } on

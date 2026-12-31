@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import type { Album, GalleryImage } from "@/lib/actions/gallery"
 import { useAlbumImages } from "@/hooks/use-album-images"
 import { useLeaveWarning } from "@/hooks/use-leave-warning"
+import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 import { describeUploadError, uploadToR2 } from "@/lib/upload"
 import { EMPTY_SUMMARY, runUploadBatch, type UploadSummary } from "@/lib/upload-batch"
 import { UploadSummaryPanel } from "@/components/admin/upload-summary-panel"
@@ -89,7 +90,7 @@ export function ImageManagement({ album }: ImageManagementProps) {
         const next = await runUploadBatch({
             files,
             previous,
-            upload: (file) => uploadToR2(album.id, file),
+            upload: (file) => uploadToR2(album.id, file, { smallerSizes: album.title === SPOTLIGHT_ALBUM_TITLE }),
             save: addImages,
             describeError: describeUploadError,
             onProgress: (current, total) => setUploadProgress(`Uploading ${current} of ${total}...`),

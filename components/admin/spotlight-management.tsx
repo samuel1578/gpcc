@@ -52,7 +52,7 @@ export function SpotlightManagement({ initialImages }: { initialImages: Spotligh
         if (!file) return
         setIsUploading(true)
         try {
-            const url = await uploadToR2("spotlight", file)
+            const url = await uploadToR2("spotlight", file, { smallerSizes: true })
             await addSpotlightImage(url, "")
             toast.success("Image added")
             router.refresh()
