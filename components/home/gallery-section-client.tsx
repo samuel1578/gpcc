@@ -26,6 +26,12 @@ const FOCUS_MARGIN = 16
 /** A press that moves further than this many pixels is a drag, not a click. */
 const DRAG_DISTANCE = 10
 
+/** The mobile row drifts this many pixels a second. */
+const DRIFT_SPEED = 24
+
+/** The drift starts again this long after the last touch or swipe, in milliseconds. */
+const DRIFT_RESUME_DELAY = 3000
+
 function getRatio({ width, height }: HomepagePhoto): number {
     return Math.min(MAX_RATIO, Math.max(MIN_RATIO, width / height))
 }
@@ -106,7 +112,7 @@ export function GallerySectionClient({ photos: allPhotos }: { photos: HomepagePh
                 </div>
 
                 {/* Gallery wall, below 1024px */}
-                <PhotoWall photos={photos} {...listProps} />
+                <PhotoWall photos={photos} paused={openIndex !== null} {...listProps} />
 
                 <Reveal delay={0.2} className="mt-10 text-center">
                     <Link
@@ -215,16 +221,82 @@ function PhotoRow({ photos, direction, onOpen, onFail }: PhotoListProps & { dire
     )
 }
 
-/** One row with native sideways scrolling. Every photo covers a similar area. */
-function PhotoWall({ photos, onOpen, onFail }: PhotoListProps) {
+/**
+ * One row with native sideways scrolling. Every photo covers a similar area.
+ * While on screen it drifts slowly to one end and back, and waits whenever
+ * someone touches, swipes or tabs through it. Still with reduced motion.
+ */
+function PhotoWall({ photos, paused, onOpen, onFail }: PhotoListProps & { paused: boolean }) {
+    const scrollerRef = useRef<HTMLDivElement>(null)
+    const isTouched = useRef(false)
+    const resumeAt = useRef(0)
+    const driftDirection = useRef<1 | -1>(1)
+    const reducedMotion = useReducedMotion()
+    // Never true while the row is hidden, so nothing runs on desktop.
+    const isOnScreen = useInView(scrollerRef, { amount: 0.3 })
+    const canDrift = isOnScreen && !paused && !reducedMotion
+
+    const isWaiting = () => isTouched.current || performance.now() < resumeAt.current
+    const wait = () => {
+        resumeAt.current = performance.now() + DRIFT_RESUME_DELAY
+    }
+
+    useEffect(() => {
+        const scroller = scrollerRef.current
+        if (!scroller || !canDrift) return
+
+        // Kept here because browsers may round scrollLeft, which would lose slow movement.
+        let position: number | null = null
+        let lastTime = performance.now()
+        let frame = requestAnimationFrame(function drift(time) {
+            frame = requestAnimationFrame(drift)
+            // Capped, so returning to the browser tab does not cause a jump.
+            const elapsed = Math.min(Math.max(time - lastTime, 0), 50)
+            lastTime = time
+
+            const end = scroller.scrollWidth - scroller.clientWidth
+            if (end <= 0 || isWaiting() || scroller.querySelector(":focus-visible")) {
+                position = null
+                return
+            }
+
+            position = (position ?? scroller.scrollLeft) + (driftDirection.current * DRIFT_SPEED * elapsed) / 1000
+            if (position >= end) driftDirection.current = -1
+            else if (position <= 0) driftDirection.current = 1
+            position = Math.min(Math.max(position, 0), end)
+            scroller.scrollLeft = position
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [canDrift])
+
     return (
         // The vertical padding keeps shadows and focus rings from being cut off.
-        <div className="mt-6 snap-x snap-proximity scroll-px-4 overflow-x-auto overscroll-x-contain py-4 scrollbar-hide lg:hidden">
+        <div
+            ref={scrollerRef}
+            onTouchStart={() => {
+                isTouched.current = true
+            }}
+            onTouchEnd={(event) => {
+                isTouched.current = event.touches.length > 0
+                wait()
+            }}
+            onTouchCancel={() => {
+                isTouched.current = false
+                wait()
+            }}
+            onPointerDown={wait}
+            onWheel={wait}
+            // A swipe keeps gliding after the finger lifts, so wait for that too.
+            onScroll={() => {
+                if (isWaiting()) wait()
+            }}
+            className="mt-6 overflow-x-auto overscroll-x-contain py-4 scrollbar-hide lg:hidden"
+        >
             <ul className="mx-auto flex w-max items-center gap-3 px-4 [--photo-base:clamp(250px,67vw,420px)]">
                 {photos.map((photo, index) => {
                     const ratio = getRatio(photo)
                     return (
-                        <li key={photo.url + index} className="shrink-0 snap-start">
+                        <li key={photo.url + index} className="shrink-0">
                             <PhotoButton
                                 photo={photo}
                                 onOpen={onOpen}
