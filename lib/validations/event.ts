@@ -73,6 +73,9 @@ const eventFields = z.object({
 /** For single-field updates such as publish and feature toggles. */
 export const eventPatchSchema = eventFields.pick({ status: true, featured: true, is_homepage_featured: true }).partial().strict()
 
+/** What "Prepare flyers" may fill in. */
+export const preparedFlyerSchema = eventFields.pick({ flyer_background: true, flyer_accent: true, cover_thumbnail: true }).strict()
+
 export const eventSchema = eventFields.refine((data) => {
     const start = new Date(data.start_date)
     const end = new Date(data.end_date)

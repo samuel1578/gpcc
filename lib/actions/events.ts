@@ -8,11 +8,11 @@ import { getAlbumById } from "@/lib/actions/gallery"
 import { denyNonAdmin } from "@/lib/auth/deny-non-admin"
 import { actionFailure, type ActionFailure, type ActionResult } from "@/lib/action-result"
 import { readEventPhotos, sameHighlights } from "@/lib/event-photos"
-import { removeUnusedEventFiles } from "@/lib/event-files"
+import { getEventFilePath, removeUnusedEventFiles } from "@/lib/event-files"
 import { SPOTLIGHT_ALBUM_TITLE } from "@/lib/spotlight"
 import type { z, ZodError } from "zod"
 import { revalidateEvents } from "@/lib/cache"
-import { eventPatchSchema, eventSchema, type EventFormValues } from "@/lib/validations/event"
+import { eventPatchSchema, eventSchema, preparedFlyerSchema, type EventFormValues } from "@/lib/validations/event"
 
 /**
  * Reusable backend query functions for Events.
@@ -253,6 +253,66 @@ export async function updateEvent(id: string, values: EventFormValues | z.infer<
     } catch (error) {
         console.error("Action updateEvent error:", (error as Error)?.message)
         return actionFailure("The event could not be saved. Please try again.")
+    }
+}
+
+/**
+ * Fill in the colours and small copy of a stored flyer. Only empty fields are
+ * filled, only while the event still has this flyer, and never the admin's colours.
+ */
+export async function savePreparedFlyer(id: string, coverImage: string, values: z.infer<typeof preparedFlyerSchema>): Promise<ActionResult> {
+    const denied = await denyNonAdmin()
+    if (denied) return denied
+
+    if (!id || !coverImage) return actionFailure("Event and flyer are required")
+    const parsed = preparedFlyerSchema.safeParse(values)
+    if (!parsed.success) return invalidFields(parsed.error)
+    const { flyer_background, flyer_accent, cover_thumbnail } = parsed.data
+    if (cover_thumbnail && cover_thumbnail !== coverImage && !getEventFilePath(cover_thumbnail)) {
+        return actionFailure("The small copy is not in the flyer storage.")
+    }
+
+    try {
+        const supabase = await createClient()
+        const result = await fillPreparedFlyer()
+        // A copy that was not saved belongs to no event.
+        const warning = await removeUnusedEventFiles([cover_thumbnail !== coverImage && cover_thumbnail])
+        return result.ok ? { ok: true, warning } : result
+
+        async function fillPreparedFlyer(): Promise<ActionResult> {
+            const { data: existing, error: readFailure } = await supabase
+                .from("events")
+                .select("slug, cover_image, flyer_background, cover_thumbnail")
+                .eq("id", id)
+                .maybeSingle()
+
+            if (readFailure) return saveFailure(readFailure)
+            if (existing?.cover_image !== coverImage) return actionFailure("The flyer was changed or removed in the meantime.")
+
+            const updates = {
+                ...(flyer_background && !existing.flyer_background && { flyer_background, flyer_accent: flyer_accent ?? null }),
+                ...(cover_thumbnail && !existing.cover_thumbnail && { cover_thumbnail }),
+            }
+            if (Object.keys(updates).length === 0) return { ok: true }
+
+            const { error } = await supabase
+                .from("events")
+                .update(updates)
+                .eq("id", id)
+                .eq("cover_image", coverImage)
+                .select("id")
+                .single()
+
+            if (error) {
+                console.error("Prepared flyer save error:", error.code, error.message)
+                return saveFailure(error)
+            }
+            revalidateEvents(existing.slug)
+            return { ok: true }
+        }
+    } catch (error) {
+        console.error("Action savePreparedFlyer error:", (error as Error)?.message)
+        return actionFailure("The flyer details could not be saved. Please try again.")
     }
 }
 

@@ -2,6 +2,8 @@ import type { Event } from "@/lib/types/database"
 
 /** WCAG AA for normal text. */
 export const MIN_TEXT_CONTRAST = 4.5
+/** WCAG AA for shapes: below this a button does not stand out from the background. */
+export const MIN_ACCENT_CONTRAST = 3
 
 /** The site's --accent-deep and --accent-gold, for events without colours of their own. */
 export const STANDARD_BACKGROUND = "#2d3a8c"
@@ -43,11 +45,15 @@ export type EventColours = {
 
 type ColourFields = Partial<Pick<Event, "flyer_background" | "flyer_accent" | "hero_background" | "hero_accent">>
 
-/** The admin's choice, then the flyer's colour, then the site's standard colour. */
+/**
+ * The admin's choice, then the flyer's colour, then the site's standard colour.
+ * The standard accent gives way to the text colour where it would not be visible.
+ */
 export function getEventColours(event: ColourFields): EventColours {
     const background = [event.hero_background, event.flyer_background].find(isHexColour) ?? STANDARD_BACKGROUND
-    const accent = [event.hero_accent, event.flyer_accent].find(isHexColour) ?? STANDARD_ACCENT
     const text = getTextColour(background)
+    const accent = [event.hero_accent, event.flyer_accent].find(isHexColour)
+        ?? (contrastRatio(STANDARD_ACCENT, background) >= MIN_ACCENT_CONTRAST ? STANDARD_ACCENT : text)
     return {
         background,
         accent,

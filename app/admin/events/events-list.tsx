@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { EventActions } from "@/components/admin/event-actions"
+import { PrepareFlyers } from "@/components/admin/prepare-flyers"
 import type { Event } from "@/lib/types/database"
 import { toast } from "sonner"
 
@@ -74,6 +75,8 @@ export function EventsList({ initialEvents }: EventsListProps) {
                     </Link>
                 </Button>
             </div>
+
+            {initialEvents.length > 0 && <PrepareFlyers events={initialEvents} />}
 
             {/* Search and Filters */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center">

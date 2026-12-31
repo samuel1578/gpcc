@@ -40,7 +40,7 @@ interface EventPhotosFieldProps {
 /** Links the event to a gallery collection and picks its highlights. Must be inside the event form. */
 export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps) {
     const router = useRouter()
-    const { control, setValue, formState: { errors, isDirty } } = useFormContext<EventFormValues>()
+    const { control, getValues, setValue, formState: { errors, isDirty } } = useFormContext<EventFormValues>()
     const albumId = useWatch({ control, name: "gallery_album_id" }) ?? null
     const highlights = useWatch({ control, name: "photo_highlights" }) ?? []
 
@@ -79,11 +79,19 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
 
         if (albumId) {
             const question = next ? "Change the gallery collection?" : "Remove the gallery collection from this event?"
-            const effect = highlights.length > 0 ? ` This clears the ${highlights.length} chosen highlight(s).` : ""
+            const cleared = [
+                highlights.length > 0 && `the ${highlights.length} chosen highlight(s)`,
+                getValues("hero_photo_source") === "gallery" && "the hero photo picked from it",
+            ].filter(Boolean)
+            const effect = cleared.length > 0 ? ` This clears ${cleared.join(" and ")}.` : ""
             if (!confirm(question + effect)) return
         }
         setValue("gallery_album_id", next, { shouldDirty: true })
         setHighlights([])
+        if (getValues("hero_photo_source") === "gallery") {
+            setValue("hero_photo", null, { shouldDirty: true })
+            setValue("hero_photo_source", null, { shouldDirty: true })
+        }
     }
 
     function togglePhoto(url: string) {

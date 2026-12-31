@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useFieldArray, type FieldPath } from "react-hook-form"
@@ -9,7 +9,9 @@ import { toast } from "sonner"
 
 import { eventSchema, type EventFormValues } from "@/lib/validations/event"
 import { createEvent, updateEvent } from "@/lib/actions/events"
+import { prepareFlyer } from "@/lib/flyer"
 import { runAction } from "@/lib/run-action"
+import { useLeaveWarning } from "@/hooks/use-leave-warning"
 import type { Event } from "@/lib/types/database"
 
 import { Button } from "@/components/ui/button"
@@ -27,6 +29,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Card } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { EventHeroField } from "@/components/admin/event-hero-field"
 import { EventPhotosField } from "@/components/admin/event-photos-field"
 import { ImageUpload } from "@/components/admin/image-upload"
 import {
@@ -36,6 +39,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+
+const UNSAVED_CHANGES = "This event has unsaved changes. Leave without saving them?"
 
 interface EventFormProps {
     initialData?: Event | null
@@ -77,6 +82,17 @@ export function EventForm({ initialData }: EventFormProps) {
                 cover_image: initialData.cover_image || null,
                 gallery_album_id: initialData.gallery_album_id,
                 photo_highlights: initialData.photo_highlights,
+                hero_photo: initialData.hero_photo,
+                hero_photo_source: initialData.hero_photo_source,
+                hero_focal_x: initialData.hero_focal_x,
+                hero_focal_y: initialData.hero_focal_y,
+                flyer_background: initialData.flyer_background,
+                flyer_accent: initialData.flyer_accent,
+                hero_background: initialData.hero_background,
+                hero_accent: initialData.hero_accent,
+                cover_thumbnail: initialData.cover_thumbnail,
+                button_label: initialData.button_label ?? "",
+                button_link: initialData.button_link ?? "",
             }
             : {
                 title: "",
@@ -97,6 +113,17 @@ export function EventForm({ initialData }: EventFormProps) {
                 cover_image: null,
                 gallery_album_id: null,
                 photo_highlights: [],
+                hero_photo: null,
+                hero_photo_source: null,
+                hero_focal_x: 50,
+                hero_focal_y: 50,
+                flyer_background: null,
+                flyer_accent: null,
+                hero_background: null,
+                hero_accent: null,
+                cover_thumbnail: null,
+                button_label: "",
+                button_link: "",
             },
     })
 
@@ -113,6 +140,43 @@ export function EventForm({ initialData }: EventFormProps) {
         }
     }, [titleValue, form, initialData])
 
+    const [isPreparingFlyer, setIsPreparingFlyer] = useState(false)
+    const [isHeroBusy, setIsHeroBusy] = useState(false)
+    const [isSaved, setIsSaved] = useState(false)
+    const latestFlyer = useRef<string | null>(null)
+    const isBusy = isLoading || isPreparingFlyer || isHeroBusy
+    const hasUnsavedChanges = form.formState.isDirty && !isSaved
+    useLeaveWarning(hasUnsavedChanges ? UNSAVED_CHANGES : null)
+
+    function goBack() {
+        if (!hasUnsavedChanges || confirm(UNSAVED_CHANGES)) router.back()
+    }
+
+    /** The small copy and suggested colours belong to one flyer, so a change clears them. */
+    function changeFlyer(url: string | null) {
+        latestFlyer.current = url
+        setIsPreparingFlyer(false)
+        form.setValue("cover_image", url, { shouldDirty: true, shouldValidate: true })
+        for (const name of ["cover_thumbnail", "flyer_background", "flyer_accent"] as const) {
+            form.setValue(name, null, { shouldDirty: true })
+        }
+    }
+
+    async function readFlyer(file: File, url: string) {
+        setIsPreparingFlyer(true)
+        const { colours, cover_thumbnail, problems } = await prepareFlyer(file, url, { colours: true, copy: true })
+        // The flyer may have been removed or replaced in the meantime.
+        if (latestFlyer.current !== url) return
+
+        setIsPreparingFlyer(false)
+        for (const [name, value] of Object.entries({ ...colours, ...(cover_thumbnail && { cover_thumbnail }) })) {
+            form.setValue(name as "cover_thumbnail" | "flyer_background" | "flyer_accent", value, { shouldDirty: true })
+        }
+        if (problems.length > 0) {
+            toast.warning("The flyer was uploaded", { description: `${problems.join(" ")} You can still save, then use “Prepare flyers” on the events page.` })
+        }
+    }
+
     async function onSubmit(values: EventFormValues) {
         setIsLoading(true)
         setSaveError(null)
@@ -128,21 +192,29 @@ export function EventForm({ initialData }: EventFormProps) {
             return
         }
 
+        setIsSaved(true)
         if (result.warning) toast.warning("Event saved", { description: result.warning, duration: Infinity, closeButton: true })
         else toast.success(initialData ? "Event updated successfully" : "Event created successfully")
         router.push("/admin/events")
         router.refresh()
     }
 
+    const saveButton = (
+        <Button type="submit" disabled={isBusy} className="bg-red-600 hover:bg-red-700 text-white gap-2">
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {isPreparingFlyer ? "Preparing flyer…" : isHeroBusy ? "Uploading photo…" : initialData ? "Save Changes" : "Create Event"}
+        </Button>
+    )
+
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10 max-w-5xl mx-auto pb-16">
+            <form onSubmit={form.handleSubmit(onSubmit, () => toast.error("Not saved yet", { description: "Some fields need attention. They are marked in red." }))} className="space-y-10 max-w-5xl mx-auto pb-16">
                 {/* Top Action Bar */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-black/5 pb-6">
                     <Button
                         type="button"
                         variant="ghost"
-                        onClick={() => router.back()}
+                        onClick={goBack}
                         className="w-fit gap-2 text-ink-muted hover:text-ink"
                     >
                         <ChevronLeft className="h-4 w-4" />
@@ -153,23 +225,12 @@ export function EventForm({ initialData }: EventFormProps) {
                             type="button"
                             variant="outline"
                             disabled={isLoading}
-                            onClick={() => router.back()}
+                            onClick={goBack}
                             className="bg-white/50"
                         >
                             Cancel
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={isLoading}
-                            className="bg-red-600 hover:bg-red-700 text-white gap-2"
-                        >
-                            {isLoading ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                                <Save className="h-4 w-4" />
-                            )}
-                            {initialData ? "Save Changes" : "Create Event"}
-                        </Button>
+                        {saveButton}
                     </div>
                 </div>
 
@@ -348,106 +409,6 @@ export function EventForm({ initialData }: EventFormProps) {
                                 )}
                             />
                         </Card>
-
-                        {/* Section F: Schedule Builder */}
-                        <Card className="p-6 space-y-6 border-none shadow-[var(--shadow-soft)] bg-white/80 backdrop-blur-md">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <h3 className="text-lg font-semibold text-ink font-display">Section F — Event Schedule</h3>
-                                    <p className="text-sm text-ink-muted">Add daily schedule items, sessions, or services.</p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => append({ day: "", title: "", time: "" })}
-                                    className="gap-2 border-red-600/20 text-red-600 hover:bg-red-600/5"
-                                >
-                                    <Plus className="h-4 w-4" /> Add Item
-                                </Button>
-                            </div>
-
-                            {fields.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-8 text-center border border-dashed border-black/5 rounded-2xl bg-black/5">
-                                    <Clock className="h-6 w-6 text-ink-muted/50 mb-2" />
-                                    <p className="text-xs text-ink-muted">No schedule items added yet.</p>
-                                    <Button
-                                        type="button"
-                                        variant="link"
-                                        size="sm"
-                                        onClick={() => append({ day: "", title: "", time: "" })}
-                                        className="text-red-600 font-semibold mt-1"
-                                    >
-                                        Add your first schedule item
-                                    </Button>
-                                </div>
-                            ) : (
-                                <div className="space-y-4">
-                                    {fields.map((item, index) => (
-                                        <div key={item.id} className="flex gap-4 items-start bg-black/5 p-4 rounded-xl relative group">
-                                            <div className="grid gap-4 sm:grid-cols-3 flex-1">
-                                                <FormField
-                                                    control={form.control}
-                                                    name={`schedule.${index}.day`}
-                                                    render={({ field }) => (
-                                                        <FormItem>
-                                                            <FormLabel className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Day / Date Label</FormLabel>
-                                                            <FormControl>
-                                                                <Input placeholder="e.g. Mon, Nov 4" {...field} className="bg-white h-9 text-xs" />
-                                                            </FormControl>
-                                                            <FormMessage />
-                                                        </FormItem>
-                                                    )}
-                                                />
-
-                                                <FormField
-                                                    control={form.control}
-                                                    name={`schedule.${index}.title`}
-                                                    render={({ field }) => (
-                                                        <FormItem>
-                                                            <FormLabel className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Session/Service Title</FormLabel>
-                                                            <FormControl>
-                                                                <Input placeholder="e.g. Opening Service" {...field} className="bg-white h-9 text-xs" />
-                                                            </FormControl>
-                                                            <FormMessage />
-                                                        </FormItem>
-                                                    )}
-                                                />
-
-                                                <FormField
-                                                    control={form.control}
-                                                    name={`schedule.${index}.time`}
-                                                    render={({ field }) => (
-                                                        <FormItem>
-                                                            <FormLabel className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Time</FormLabel>
-                                                            <FormControl>
-                                                                <Input placeholder="e.g. 6:00 PM - 8:30 PM" {...field} className="bg-white h-9 text-xs" />
-                                                            </FormControl>
-                                                            <FormMessage />
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            </div>
-
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => remove(index)}
-                                                className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-500/10 mt-6"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </Card>
-
-                        <EventPhotosField
-                            disabled={isLoading}
-                            savedEvent={initialData ? { id: initialData.id, hasCollection: initialData.gallery_album_id !== null } : undefined}
-                        />
                     </div>
 
                     {/* Right Column - Dates, Poster, Settings */}
@@ -509,7 +470,8 @@ export function EventForm({ initialData }: EventFormProps) {
                                         <FormControl>
                                             <ImageUpload
                                                 value={field.value}
-                                                onChange={field.onChange}
+                                                onChange={changeFlyer}
+                                                onUploaded={readFlyer}
                                                 disabled={isLoading}
                                                 bucket="events"
                                                 folder="events/posters"
@@ -569,6 +531,116 @@ export function EventForm({ initialData }: EventFormProps) {
                             />
                         </Card>
                     </div>
+                </div>
+
+                {/* Full width, and after dates and poster on phones too */}
+                <div className="space-y-8">
+                    {/* Section F: Schedule Builder */}
+                    <Card className="p-6 space-y-6 border-none shadow-[var(--shadow-soft)] bg-white/80 backdrop-blur-md">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h3 className="text-lg font-semibold text-ink font-display">Section F — Event Schedule</h3>
+                                <p className="text-sm text-ink-muted">Add daily schedule items, sessions, or services.</p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => append({ day: "", title: "", time: "" })}
+                                className="gap-2 border-red-600/20 text-red-600 hover:bg-red-600/5"
+                            >
+                                <Plus className="h-4 w-4" /> Add Item
+                            </Button>
+                        </div>
+
+                        {fields.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-8 text-center border border-dashed border-black/5 rounded-2xl bg-black/5">
+                                <Clock className="h-6 w-6 text-ink-muted/50 mb-2" />
+                                <p className="text-xs text-ink-muted">No schedule items added yet.</p>
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    size="sm"
+                                    onClick={() => append({ day: "", title: "", time: "" })}
+                                    className="text-red-600 font-semibold mt-1"
+                                >
+                                    Add your first schedule item
+                                </Button>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {fields.map((item, index) => (
+                                    <div key={item.id} className="flex gap-4 items-start bg-black/5 p-4 rounded-xl relative group">
+                                        <div className="grid gap-4 sm:grid-cols-3 flex-1">
+                                            <FormField
+                                                control={form.control}
+                                                name={`schedule.${index}.day`}
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Day / Date Label</FormLabel>
+                                                        <FormControl>
+                                                            <Input placeholder="e.g. Mon, Nov 4" {...field} className="bg-white h-9 text-xs" />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <FormField
+                                                control={form.control}
+                                                name={`schedule.${index}.title`}
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Session/Service Title</FormLabel>
+                                                        <FormControl>
+                                                            <Input placeholder="e.g. Opening Service" {...field} className="bg-white h-9 text-xs" />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <FormField
+                                                control={form.control}
+                                                name={`schedule.${index}.time`}
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Time</FormLabel>
+                                                        <FormControl>
+                                                            <Input placeholder="e.g. 6:00 PM - 8:30 PM" {...field} className="bg-white h-9 text-xs" />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+                                        </div>
+
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => remove(index)}
+                                            className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-500/10 mt-6"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </Card>
+
+                    <EventPhotosField
+                        disabled={isLoading}
+                        savedEvent={initialData ? { id: initialData.id, hasCollection: initialData.gallery_album_id !== null } : undefined}
+                    />
+
+                    <EventHeroField disabled={isLoading} onBusyChange={setIsHeroBusy} />
+                </div>
+
+                <div className="flex flex-col gap-4 border-t border-black/5 pt-6 sm:flex-row sm:items-center sm:justify-end">
+                    {saveError && <p role="alert" className="text-sm text-destructive sm:mr-auto">{saveError}</p>}
+                    {saveButton}
                 </div>
             </form>
         </Form>

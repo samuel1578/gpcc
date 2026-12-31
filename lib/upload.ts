@@ -28,7 +28,7 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
     return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
-function draw(bitmap: ImageBitmap, scale: number, background?: string): HTMLCanvasElement {
+export function draw(bitmap: ImageBitmap, scale: number, background?: string): HTMLCanvasElement {
     const canvas = document.createElement("canvas")
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
@@ -44,7 +44,7 @@ function draw(bitmap: ImageBitmap, scale: number, background?: string): HTMLCanv
 }
 
 /** Resize to fit `longEdge` and encode as WebP, or JPEG where unsupported. */
-async function encode(bitmap: ImageBitmap, longEdge: number): Promise<Blob> {
+export async function encode(bitmap: ImageBitmap, longEdge: number): Promise<Blob> {
     const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height))
     const canvas = draw(bitmap, scale)
     let opaqueCanvas: HTMLCanvasElement | undefined

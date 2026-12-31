@@ -15,6 +15,8 @@ interface ImageUploadProps {
     disabled?: boolean
     bucket?: string
     folder?: string
+    /** Called with the original file once it is stored. */
+    onUploaded?: (file: File, url: string) => void
 }
 
 const MAX_BUCKET_BYTES = 2_000_000
@@ -41,7 +43,8 @@ export function ImageUpload({
     onChange,
     disabled,
     bucket = "testimony-images",
-    folder
+    folder,
+    onUploaded,
 }: ImageUploadProps) {
     const [isUploading, setIsUploading] = useState(false)
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -90,6 +93,7 @@ export function ImageUpload({
                 .getPublicUrl(filePath)
 
             onChange(publicUrl)
+            onUploaded?.(file, publicUrl)
             toast.success("Image uploaded successfully")
         } catch (error: any) {
             toast.error("Upload failed", {
