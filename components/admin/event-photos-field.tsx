@@ -4,14 +4,14 @@ import { useEffect, useState } from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useFormContext, useWatch } from "react-hook-form"
-import { AlertCircle, ArrowLeft, ArrowRight, Check, GripVertical, ImageIcon, Plus, RotateCcw, X } from "lucide-react"
+import { AlertCircle, ArrowLeft, ArrowRight, Check, GripVertical, Plus, RotateCcw, X } from "lucide-react"
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core"
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 
+import { GROUP, HINT, INPUT, LABEL } from "@/components/admin/event-form-fields"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -34,10 +34,10 @@ function photoCount(count: number): string {
 interface EventPhotosFieldProps {
     disabled: boolean
     /** The event as stored; absent until its first save. */
-    savedEvent?: { id: string; hasCollection: boolean }
+    savedEvent?: { id: string; hasAlbum: boolean }
 }
 
-/** Links the event to a gallery collection and picks its highlights. Must be inside the event form. */
+/** Links the event to a gallery album and picks its highlights. Must be inside the event form. */
 export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps) {
     const router = useRouter()
     const { control, getValues, setValue, formState: { errors, isDirty } } = useFormContext<EventFormValues>()
@@ -78,10 +78,10 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
         if (!value || next === albumId) return
 
         if (albumId) {
-            const question = next ? "Change the gallery collection?" : "Remove the gallery collection from this event?"
+            const question = next ? "Change the gallery album?" : "Remove the gallery album from this event?"
             const cleared = [
                 highlights.length > 0 && `the ${highlights.length} chosen highlight(s)`,
-                getValues("hero_photo_source") === "gallery" && "the hero photo picked from it",
+                getValues("hero_photo_source") === "gallery" && "the phone photo picked from it",
             ].filter(Boolean)
             const effect = cleared.length > 0 ? ` This clears ${cleared.join(" and ")}.` : ""
             if (!confirm(question + effect)) return
@@ -108,7 +108,7 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
         setAnnouncement(`Photo moved to position ${to + 1} of ${highlights.length}`)
     }
 
-    function createCollection() {
+    function createAlbum() {
         if (!savedEvent) return
         if (isDirty && !confirm("This event has unsaved changes. Leave without saving them?")) return
         router.push(`/admin/gallery/new?eventId=${savedEvent.id}`)
@@ -122,15 +122,10 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
         ?? errors.photo_highlights?.root?.message
 
     return (
-        <Card className="p-6 space-y-6 border-none shadow-[var(--shadow-soft)] bg-white/80 backdrop-blur-md">
-            <div>
-                <h3 className="text-lg font-semibold text-ink font-display">Section G — Photos</h3>
-                <p className="text-sm text-ink-muted">Link a gallery collection and choose highlights for the event page.</p>
-            </div>
-
-            <div className="space-y-2">
-                <Label htmlFor="event-album" className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Gallery Collection</Label>
-                {options.status === "loading" && <Skeleton className="h-9 w-full" />}
+        <div className="space-y-6">
+            <div data-field="gallery_album_id" className="space-y-2">
+                <Label htmlFor="event-album" className={LABEL}>Gallery album</Label>
+                {options.status === "loading" && <Skeleton className="h-12 w-full" />}
                 {options.status === "error" && (
                     <LoadError
                         message={`${options.error}${albumId ? ` This event stays linked to "${albumId}".` : ""}`}
@@ -139,12 +134,12 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
                 )}
                 {options.status === "found" && (options.albums.length > 0 || albumId ? (
                     <Select value={albumId ?? NO_ALBUM} onValueChange={changeAlbum} disabled={disabled}>
-                        <SelectTrigger id="event-album" className="bg-white w-full">
+                        <SelectTrigger id="event-album" className={cn(INPUT, "w-full data-[size=default]:h-12")}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value={NO_ALBUM}>No collection</SelectItem>
-                            {albumId && !isListed && <SelectItem value={albumId}>Missing collection ({albumId})</SelectItem>}
+                            <SelectItem value={NO_ALBUM}>No album</SelectItem>
+                            {albumId && !isListed && <SelectItem value={albumId}>Missing album ({albumId})</SelectItem>}
                             {options.albums.map((option) => (
                                 <SelectItem key={option.id} value={option.id}>
                                     {option.title} · {photoCount(option.image_count)}
@@ -154,16 +149,16 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
                         </SelectContent>
                     </Select>
                 ) : (
-                    <p className="text-sm text-ink-muted">There are no gallery collections yet.</p>
+                    <p className="text-sm text-ink-muted">There are no gallery albums yet.</p>
                 ))}
             </div>
 
-            {!albumId && !savedEvent?.hasCollection && (
+            {!albumId && !savedEvent?.hasAlbum && (
                 <div className="space-y-2">
-                    <Button type="button" variant="outline" disabled={disabled || !savedEvent} onClick={createCollection}>
-                        <Plus /> Create collection from this event
+                    <Button type="button" variant="outline" className="h-11" disabled={disabled || !savedEvent} onClick={createAlbum}>
+                        <Plus /> Create album from this event
                     </Button>
-                    {!savedEvent && <p className="text-xs text-ink-muted">Save the event first, then create its collection from the edit page.</p>}
+                    {!savedEvent && <p className={HINT}>Save the event first, then create its album from the edit page.</p>}
                 </div>
             )}
 
@@ -174,13 +169,13 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
             )}
             {albumId && album.status === "not_found" && (
                 <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600">
-                    This collection no longer exists, so the event page shows no photos. Choose another collection or &ldquo;No collection&rdquo;.
+                    This album no longer exists, so the event page shows no photos. Choose another album or &ldquo;No album&rdquo;.
                 </p>
             )}
 
             {highlights.length > 0 && (
-                <div className="space-y-3">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Highlights, in display order</h4>
+                <div className={cn(GROUP, "space-y-2")}>
+                    <h2 className={LABEL}>Highlights, in display order</h2>
                     <HighlightList
                         highlights={highlights}
                         albumUrls={albumUrls}
@@ -193,9 +188,9 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
             )}
 
             {albumId && (
-                <div className="space-y-3">
+                <div data-field="photo_highlights" className={cn(GROUP, "space-y-3")}>
                     <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Choose photos</h4>
+                        <h2 className={LABEL}>Choose highlights</h2>
                         <span role="status" className="text-sm text-ink-muted">{highlights.length} of {MAX_HIGHLIGHTS}</span>
                     </div>
                     {album.status === "loading" && (
@@ -205,16 +200,15 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
                     )}
                     {album.status === "error" && options.status !== "error" && <LoadError message={album.error} onRetry={retry} />}
                     {album.status === "found" && (album.album.images.length === 0 ? (
-                        <div className="flex flex-col items-center py-8 text-center border border-dashed border-black/5 rounded-2xl bg-black/5">
-                            <ImageIcon className="h-6 w-6 text-ink-muted/50 mb-2" aria-hidden />
-                            <p className="text-xs text-ink-muted">
-                                This collection has no photos yet.{" "}
-                                <a href={`/admin/gallery/${albumId}`} target="_blank" rel="noreferrer" className="font-semibold text-red-600 underline">
+                        <div className="flex flex-col items-start gap-2">
+                            <p className={HINT}>
+                                This album has no photos yet.{" "}
+                                <a href={`/admin/gallery/${albumId}`} target="_blank" rel="noreferrer" className="font-semibold text-ink underline">
                                     Upload photos in a new tab
                                 </a>
                                 , then load them here.
                             </p>
-                            <Button type="button" variant="link" size="sm" onClick={retry} className="text-red-600">Load photos</Button>
+                            <Button type="button" variant="outline" onClick={retry} className="h-11">Load photos</Button>
                         </div>
                     ) : (
                         <div className="grid max-h-[420px] grid-cols-3 gap-3 overflow-y-auto p-1 sm:grid-cols-4">
@@ -230,13 +224,13 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
                                         disabled={disabled || isBlocked}
                                         onClick={() => togglePhoto(url)}
                                         className={cn(
-                                            "relative aspect-square overflow-hidden rounded-xl bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:cursor-not-allowed disabled:opacity-40",
-                                            isSelected && "ring-2 ring-red-600",
+                                            "relative aspect-square overflow-hidden rounded-xl bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:cursor-not-allowed disabled:opacity-40",
+                                            isSelected && "ring-2 ring-ink",
                                         )}
                                     >
                                         <Image src={url} alt="" fill sizes="150px" className="object-cover" />
                                         {isSelected && (
-                                            <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white">
+                                            <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white">
                                                 <Check className="h-4 w-4" aria-hidden />
                                             </span>
                                         )}
@@ -250,7 +244,7 @@ export function EventPhotosField({ disabled, savedEvent }: EventPhotosFieldProps
 
             {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
             <p aria-live="polite" className="sr-only">{announcement}</p>
-        </Card>
+        </div>
     )
 }
 
@@ -266,7 +260,7 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
 
 interface HighlightListProps {
     highlights: PhotoHighlight[]
-    /** Photos in the collection, or null while unknown. */
+    /** Photos in the album, or null while unknown. */
     albumUrls: Set<string> | null
     disabled: boolean
     onMove: (from: number, to: number) => void
@@ -285,7 +279,7 @@ function HighlightList({ highlights, albumUrls, disabled, onMove, onAltChange, o
     return (
         <DndContext id="event-highlights" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={urls} strategy={verticalListSortingStrategy} disabled={disabled}>
-                <ol className="space-y-3">
+                <ol className="divide-y divide-black/10">
                     {highlights.map((highlight, index) => (
                         <HighlightRow
                             key={highlight.url}
@@ -326,7 +320,7 @@ function HighlightRow({ highlight, index, total, isMissing, disabled, onMove, on
         <li
             ref={setNodeRef}
             style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-            className={cn("flex gap-3 rounded-xl bg-black/5 p-3", isMissing && "ring-1 ring-red-600/40")}
+            className={"flex gap-3 bg-white py-4"}
         >
             {/* Pointer only: the Move buttons serve keyboard and touch users. */}
             <span {...listeners} aria-hidden className="flex w-5 shrink-0 cursor-grab touch-none items-center text-ink-muted active:cursor-grabbing">
@@ -338,7 +332,7 @@ function HighlightRow({ highlight, index, total, isMissing, disabled, onMove, on
             <div className="min-w-0 flex-1 space-y-2">
                 {isMissing && (
                     <p className="text-xs font-medium text-red-600">
-                        No longer in this collection, so it is not shown. Remove it before changing other photos.
+                        No longer in this album, so it is not shown. Remove it before changing other photos.
                     </p>
                 )}
                 <Input
@@ -348,7 +342,7 @@ function HighlightRow({ highlight, index, total, isMissing, disabled, onMove, on
                     maxLength={MAX_ALT_LENGTH}
                     disabled={disabled}
                     onChange={(event) => onAltChange(event.target.value)}
-                    className="bg-white h-9 text-xs"
+                    className={INPUT}
                 />
                 {/* aria-disabled keeps focus on the button when a photo reaches either end. */}
                 <div className="flex flex-wrap gap-2">
@@ -361,7 +355,7 @@ function HighlightRow({ highlight, index, total, isMissing, disabled, onMove, on
                         Move later <ArrowRight />
                     </Button>
                     <Button type="button" size="sm" variant="ghost" disabled={disabled}
-                        aria-label={`Remove ${name}`} onClick={onRemove} className="text-red-600">
+                        aria-label={`Remove ${name}`} onClick={onRemove} className="text-ink-muted">
                         <X /> Remove
                     </Button>
                 </div>

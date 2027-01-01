@@ -1,110 +1,46 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import Image from "next/image"
 import { useFormContext, useWatch } from "react-hook-form"
 import { Check, ImageIcon, Loader2, RotateCcw, Upload, X } from "lucide-react"
 import { toast } from "sonner"
 
+import { Disclosure, GROUP, HINT, INPUT, LABEL, TextField } from "@/components/admin/event-form-fields"
 import { FocalPointPicker } from "@/components/admin/focal-point-picker"
-import { HeroPreview } from "@/components/admin/hero-preview"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getAlbumById } from "@/lib/actions/gallery"
 import { getEventColours, isHexColour } from "@/lib/event-colours"
-import { getHeroButton, type HeroPhoto } from "@/lib/event-hero"
 import type { AlbumRead } from "@/lib/gallery-read"
-import { runRead } from "@/lib/run-action"
 import { describeUploadError, uploadToR2 } from "@/lib/upload"
 import { cn } from "@/lib/utils"
 import type { EventFormValues } from "@/lib/validations/event"
 
 /** Gallery storage folder for photos uploaded here. */
 const HERO_FOLDER = "event-heroes"
-const LABEL = "text-xs font-semibold uppercase tracking-wider text-ink-muted"
 
 interface EventHeroFieldProps {
     disabled: boolean
+    /** The linked album. Null while loading or without one. */
+    album: AlbumRead | null
+    onRetryAlbum: () => void
     onBusyChange: (isBusy: boolean) => void
+    isCustomising: boolean
+    onCustomisingChange: (isCustomising: boolean) => void
 }
 
-/** Hero photo, colours and button, with a live preview. Must be inside the event form. */
-export function EventHeroField({ disabled, onBusyChange }: EventHeroFieldProps) {
-    const { control } = useFormContext<EventFormValues>()
-    // Only these, so that typing in Event Details does not redraw the preview.
-    const [title, theme, venue, start_date, end_date, cover_image] = useWatch({
-        control,
-        name: ["title", "theme", "venue", "start_date", "end_date", "cover_image"],
-    })
-    const [gallery_album_id, hero_photo, hero_focal_x, hero_focal_y, button_label, button_link] = useWatch({
-        control,
-        name: ["gallery_album_id", "hero_photo", "hero_focal_x", "hero_focal_y", "button_label", "button_link"],
-    })
-    const [flyer_background, flyer_accent, hero_background, hero_accent] = useWatch({
-        control,
-        name: ["flyer_background", "flyer_accent", "hero_background", "hero_accent"],
-    })
-    const albumId = gallery_album_id ?? null
-
-    const [album, setAlbum] = useState<AlbumRead | null>(null)
-    const [attempt, setAttempt] = useState(0)
-
-    useEffect(() => {
-        setAlbum(null)
-        if (!albumId) return
-        let isCurrent = true
-        runRead(() => getAlbumById(albumId)).then((read) => isCurrent && setAlbum(read))
-        return () => {
-            isCurrent = false
-        }
-    }, [albumId, attempt])
-
-    const galleryHref = album?.status === "found" && album.album.visible ? `/gallery/${album.album.id}` : null
-    const photo: HeroPhoto | null = hero_photo
-        ? { url: hero_photo, sources: [], focalX: hero_focal_x ?? 50, focalY: hero_focal_y ?? 50 }
-        : null
-    const previewEvent = {
-        title,
-        theme: theme || null,
-        venue: venue || null,
-        start_date,
-        end_date,
-        cover_image: cover_image || null,
-        flyer_background: flyer_background ?? null,
-        flyer_accent: flyer_accent ?? null,
-        hero_background: hero_background?.toLowerCase() ?? null,
-        hero_accent: hero_accent?.toLowerCase() ?? null,
-    }
+/** Phone photo, colours and button of the event page. Must be inside the event form. */
+export function EventHeroField({ disabled, album, onRetryAlbum, onBusyChange, isCustomising, onCustomisingChange }: EventHeroFieldProps) {
+    const hasAlbum = Boolean(useWatch<EventFormValues, "gallery_album_id">({ name: "gallery_album_id" }))
 
     return (
-        <Card className="p-6 space-y-8 border-none shadow-[var(--shadow-soft)] bg-white/80 backdrop-blur-md">
-            <div>
-                <h3 className="text-lg font-semibold text-ink font-display">Section H — Hero</h3>
-                <p className="text-sm text-ink-muted">The top of the event page. Computers show the flyer; phones and tablets can open with a photo.</p>
-            </div>
-
-            <div className="grid gap-8 lg:grid-cols-2">
-                <HeroPhotoField
-                    disabled={disabled}
-                    album={album}
-                    hasAlbum={albumId !== null}
-                    onRetry={() => setAttempt((current) => current + 1)}
-                    onBusyChange={onBusyChange}
-                />
-                <div className="space-y-8">
-                    <HeroColoursField disabled={disabled} />
-                    <HeroButtonField hasPublicGallery={galleryHref !== null} />
-                </div>
-            </div>
-
-            <div className="space-y-3">
-                <h4 className={LABEL}>Live preview</h4>
-                <HeroPreview event={previewEvent} photo={photo} button={getHeroButton({ button_label, button_link }, galleryHref)} />
-            </div>
-        </Card>
+        <div className="space-y-8">
+            <HeroPhotoField disabled={disabled} album={album} hasAlbum={hasAlbum} onRetry={onRetryAlbum} onBusyChange={onBusyChange} />
+            <HeroColoursField disabled={disabled} isCustomising={isCustomising} onCustomisingChange={onCustomisingChange} />
+            <HeroButtonField hasPublicGallery={album?.status === "found" && album.album.visible} />
+        </div>
     )
 }
 
@@ -155,10 +91,10 @@ function HeroPhotoField({ disabled, album, hasAlbum, onRetry, onBusyChange }: He
     }
 
     return (
-        <div className="space-y-4">
-            <div>
-                <h4 className={LABEL}>Hero photo</h4>
-                <p className="text-xs text-ink-muted">Used on phones and tablets only. Optional: without it they show the flyer.</p>
+        <div data-field="hero_photo" className="space-y-4">
+            <div className="space-y-1">
+                <h2 className={LABEL}>Phone photo</h2>
+                <p className={HINT}>Opens the event page on phones and tablets. Without one, they show the flyer.</p>
             </div>
 
             {photo && (
@@ -166,7 +102,7 @@ function HeroPhotoField({ disabled, album, hasAlbum, onRetry, onBusyChange }: He
             )}
             {isMissing && (
                 <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600">
-                    This photo is no longer in the linked collection, so the page does not show it. Choose another or remove it.
+                    This photo is no longer in the linked album, so the page does not show it. Choose another or remove it.
                 </p>
             )}
 
@@ -181,10 +117,10 @@ function HeroPhotoField({ disabled, album, hasAlbum, onRetry, onBusyChange }: He
                     aria-expanded={isPicking && hasAlbum}
                     onClick={() => setIsPicking(!isPicking)}
                 >
-                    <ImageIcon /> Choose from collection
+                    <ImageIcon /> Choose from album
                 </Button>
                 {photo && (
-                    <Button type="button" variant="ghost" disabled={disabled || isUploading} onClick={() => setPhoto(null, null)} className="text-red-600">
+                    <Button type="button" variant="ghost" disabled={disabled || isUploading} onClick={() => setPhoto(null, null)} className="text-ink-muted">
                         <X /> Remove
                     </Button>
                 )}
@@ -200,7 +136,7 @@ function HeroPhotoField({ disabled, album, hasAlbum, onRetry, onBusyChange }: He
                     if (file) upload(file)
                 }}
             />
-            {!hasAlbum && <p className="text-xs text-ink-muted">To choose an existing photo, link a gallery collection under Photos first.</p>}
+            {!hasAlbum && <p className={HINT}>To choose an existing photo, link a gallery album in the Photos tab first.</p>}
 
             {isPicking && hasAlbum && (
                 album === null ? (
@@ -220,13 +156,13 @@ function HeroPhotoField({ disabled, album, hasAlbum, onRetry, onBusyChange }: He
                                     disabled={disabled || isUploading || !url.startsWith("https://")}
                                     onClick={() => !isSelected && setPhoto(url, "gallery")}
                                     className={cn(
-                                        "relative aspect-square overflow-hidden rounded-xl bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:cursor-not-allowed disabled:opacity-40",
-                                        isSelected && "ring-2 ring-red-600",
+                                        "relative aspect-square overflow-hidden rounded-xl bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:cursor-not-allowed disabled:opacity-40",
+                                        isSelected && "ring-2 ring-ink",
                                     )}
                                 >
                                     <Image src={url} alt="" fill sizes="150px" className="object-cover" />
                                     {isSelected && (
-                                        <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white">
+                                        <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white">
                                             <Check className="h-4 w-4" aria-hidden />
                                         </span>
                                     )}
@@ -237,7 +173,7 @@ function HeroPhotoField({ disabled, album, hasAlbum, onRetry, onBusyChange }: He
                 ) : (
                     <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-black/5 p-3 text-sm text-ink-muted">
                         <span className="flex-1">
-                            {album.status === "error" ? album.error : album.status === "not_found" ? "This collection no longer exists." : "This collection has no photos yet."}
+                            {album.status === "error" ? album.error : album.status === "not_found" ? "This album no longer exists." : "This album has no photos yet."}
                         </span>
                         <Button type="button" size="sm" variant="outline" onClick={onRetry}><RotateCcw /> Load again</Button>
                     </div>
@@ -248,11 +184,17 @@ function HeroPhotoField({ disabled, album, hasAlbum, onRetry, onBusyChange }: He
     )
 }
 
-function HeroColoursField({ disabled }: { disabled: boolean }) {
+interface HeroColoursFieldProps {
+    disabled: boolean
+    isCustomising: boolean
+    onCustomisingChange: (isCustomising: boolean) => void
+}
+
+function HeroColoursField({ disabled, isCustomising, onCustomisingChange }: HeroColoursFieldProps) {
     const { control, setValue } = useFormContext<EventFormValues>()
-    const [flyerBackground, flyerAccent, heroBackground, heroAccent] = useWatch({
+    const [flyer, flyerBackground, flyerAccent, heroBackground, heroAccent] = useWatch({
         control,
-        name: ["flyer_background", "flyer_accent", "hero_background", "hero_accent"],
+        name: ["cover_image", "flyer_background", "flyer_accent", "hero_background", "hero_accent"],
     })
     const colours = getEventColours({
         flyer_background: flyerBackground,
@@ -260,6 +202,9 @@ function HeroColoursField({ disabled }: { disabled: boolean }) {
         hero_background: heroBackground?.toLowerCase(),
         hero_accent: heroAccent?.toLowerCase(),
     })
+    const isOwn = [heroBackground, heroAccent].some((colour) => isHexColour(colour?.toLowerCase()))
+    const isUnprepared = !isOwn && !flyerBackground && Boolean(flyer)
+    const origin = isOwn ? "Your colours" : flyerBackground ? "Taken from the flyer" : isUnprepared ? "Flyer not prepared yet" : "Site standard"
     const fields = [
         { name: "hero_background", label: "Background", shown: colours.background, fromFlyer: flyerBackground },
         { name: "hero_accent", label: "Accent", shown: colours.accent, fromFlyer: flyerAccent },
@@ -267,20 +212,50 @@ function HeroColoursField({ disabled }: { disabled: boolean }) {
     const hasChoice = Boolean(heroBackground || heroAccent)
 
     return (
-        <div className="space-y-4">
-            <div>
-                <h4 className={LABEL}>Colours</h4>
-                <p className="text-xs text-ink-muted">Taken from the flyer. Text turns black or white by itself so it stays readable.</p>
+        <div className={cn(GROUP, "space-y-4")}>
+            <h2 className={LABEL}>Colours</h2>
+            <div className="flex items-center gap-4">
+                <div className="flex gap-2">
+                    {fields.map(({ name, label, shown }) => (
+                        <span
+                            key={name}
+                            role="img"
+                            aria-label={`${label}: ${shown}`}
+                            title={`${label}: ${shown}`}
+                            style={{ backgroundColor: shown }}
+                            className="h-12 w-12 rounded-lg ring-1 ring-inset ring-black/15"
+                        />
+                    ))}
+                </div>
+                <p className="text-base text-ink">{origin}</p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            {isUnprepared && <p className={HINT}>Until then the page uses the site&rsquo;s colours. Save, then choose “Prepare flyers” on the events page.</p>}
+            <Disclosure
+                label="Customise"
+                isOpen={isCustomising}
+                onOpenChange={onCustomisingChange}
+                action={(
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={disabled || !hasChoice}
+                        onClick={() => {
+                            for (const { name } of fields) setValue(name, null, { shouldDirty: true, shouldValidate: true })
+                        }}
+                        className="h-11 text-ink-muted"
+                    >
+                        <RotateCcw /> Reset to flyer colours
+                    </Button>
+                )}
+            >
                 {fields.map(({ name, label, shown, fromFlyer }) => (
                     <FormField
                         key={name}
                         control={control}
                         name={name}
                         render={({ field }) => (
-                            <FormItem>
-                                <FormLabel className="text-xs font-medium text-ink-muted">{label}</FormLabel>
+                            <FormItem data-field={name}>
+                                <FormLabel className={LABEL}>{label}</FormLabel>
                                 <div className="flex items-center gap-2">
                                     <input
                                         type="color"
@@ -288,7 +263,7 @@ function HeroColoursField({ disabled }: { disabled: boolean }) {
                                         value={shown}
                                         disabled={disabled}
                                         onChange={(event) => field.onChange(event.target.value)}
-                                        className="h-10 w-12 shrink-0 cursor-pointer rounded-md border border-input bg-white p-1"
+                                        className="h-12 w-14 shrink-0 cursor-pointer rounded-md border border-input bg-white p-1"
                                     />
                                     <FormControl>
                                         <Input
@@ -298,69 +273,37 @@ function HeroColoursField({ disabled }: { disabled: boolean }) {
                                             maxLength={7}
                                             spellCheck={false}
                                             autoCapitalize="none"
-                                            className="h-10 bg-white font-mono text-sm"
+                                            className={cn(INPUT, "font-mono")}
                                         />
                                     </FormControl>
                                 </div>
-                                <FormDescription className="text-[11px]">
-                                    {isHexColour(field.value?.toLowerCase()) ? "Your choice" : fromFlyer ? "From the flyer" : "Site standard"}
+                                <FormDescription className={HINT}>
+                                    {isHexColour(field.value?.toLowerCase()) ? "Your choice" : fromFlyer ? "From the flyer" : "Chosen by the site"}
                                 </FormDescription>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
                 ))}
-            </div>
-            <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={disabled || !hasChoice}
-                onClick={() => {
-                    for (const { name } of fields) setValue(name, null, { shouldDirty: true, shouldValidate: true })
-                }}
-            >
-                <RotateCcw /> Reset to flyer colours
-            </Button>
+                <p className={HINT}>Text turns black or white by itself so it stays readable.</p>
+            </Disclosure>
         </div>
     )
 }
 
 function HeroButtonField({ hasPublicGallery }: { hasPublicGallery: boolean }) {
-    const { control } = useFormContext<EventFormValues>()
-    const fields = [
-        { name: "button_label", label: "Label", placeholder: "e.g. Register now", maxLength: 40 },
-        { name: "button_link", label: "Link", placeholder: "https://… or /give", maxLength: 2000 },
-    ] as const
-
     return (
-        <div className="space-y-4">
-            <div>
-                <h4 className={LABEL}>Button</h4>
-                <p className="text-xs text-ink-muted">
+        <div className={GROUP}>
+            <div className="space-y-1">
+                <h2 className={LABEL}>Button</h2>
+                <p className={HINT}>
                     {hasPublicGallery
-                        ? "Leave both empty to show “See the photos”, which opens the linked collection."
+                        ? "Leave both empty to show “See the photos”, which opens the linked album."
                         : "Leave both empty for no button."}
                 </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-                {fields.map(({ name, label, placeholder, maxLength }) => (
-                    <FormField
-                        key={name}
-                        control={control}
-                        name={name}
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel className="text-xs font-medium text-ink-muted">{label}</FormLabel>
-                                <FormControl>
-                                    <Input {...field} value={field.value ?? ""} placeholder={placeholder} maxLength={maxLength} className="bg-white" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                ))}
-            </div>
+            <TextField name="button_label" label="Button text" placeholder="e.g. Register now" maxLength={40} />
+            <TextField name="button_link" label="Button link" placeholder="https://… or /give" maxLength={2000} />
         </div>
     )
 }

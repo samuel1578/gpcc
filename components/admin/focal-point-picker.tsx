@@ -37,17 +37,17 @@ export function FocalPointPicker({ src, x, y, disabled, onChange }: FocalPointPi
                 }}
                 className="relative w-fit cursor-crosshair touch-none select-none overflow-hidden rounded-xl"
             >
-                <img src={src} alt="Hero photo" draggable={false} className="block max-h-[300px] max-w-full" />
+                <img src={src} alt="Phone photo" draggable={false} className="block max-h-[300px] max-w-full" />
                 <span
                     aria-hidden
                     style={{ left: `${x}%`, top: `${y}%` }}
-                    className="pointer-events-none absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-red-600/50 shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+                    className="pointer-events-none absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-ink/50 shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
                 />
             </div>
-            <p className="text-xs text-ink-muted">Tap or drag to the most important part, such as a face. It stays in view when the photo is cropped.</p>
+            <p className="text-sm text-ink-muted">Tap or drag to the most important part, such as a face. It stays in view when the photo is cropped.</p>
             <div className="grid gap-3 sm:grid-cols-2">
                 {sliders.map(({ id, label, value, set }) => (
-                    <label key={id} htmlFor={id} className="space-y-1 text-xs font-medium text-ink-muted">
+                    <label key={id} htmlFor={id} className="space-y-1 text-sm font-medium text-ink-muted">
                         <span className="flex justify-between"><span>{label}</span><span>{value}%</span></span>
                         <input
                             id={id}
@@ -57,7 +57,7 @@ export function FocalPointPicker({ src, x, y, disabled, onChange }: FocalPointPi
                             value={value}
                             disabled={disabled}
                             onChange={(event) => set(Number(event.target.value))}
-                            className="h-8 w-full accent-red-600"
+                            className="h-8 w-full accent-[var(--text-primary)]"
                         />
                     </label>
                 ))}

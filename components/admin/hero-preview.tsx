@@ -59,35 +59,20 @@ export function HeroPreview({ event, photo, button }: HeroPreviewProps) {
     const hero = { event, button, flyerSize: null }
 
     return (
-        <Tabs defaultValue="desktop" className="gap-4">
-            <TabsList aria-label="Preview size">
-                <TabsTrigger value="desktop" className="px-4">Desktop</TabsTrigger>
+        <Tabs defaultValue="phone" className="gap-4">
+            <TabsList aria-label="Preview size" className="h-11">
                 <TabsTrigger value="phone" className="px-4">Phone</TabsTrigger>
+                <TabsTrigger value="desktop" className="px-4">Desktop</TabsTrigger>
             </TabsList>
+            <TabsContent value="phone">
+                <PreviewFrame width={PHONE_WIDTH} maxWidth={PHONE_WIDTH}>
+                    <EventHero {...hero} photo={photo} layout="phone" />
+                </PreviewFrame>
+            </TabsContent>
             <TabsContent value="desktop">
                 <PreviewFrame width={DESKTOP_WIDTH}>
                     <EventHero {...hero} photo={null} layout="desktop" />
                 </PreviewFrame>
-            </TabsContent>
-            <TabsContent value="phone">
-                <div className="flex flex-wrap items-start gap-6">
-                    {photo && (
-                        <figure className="w-full max-w-[320px] space-y-2">
-                            <figcaption className="text-xs font-medium text-ink-muted">With the hero photo</figcaption>
-                            <PreviewFrame width={PHONE_WIDTH}>
-                                <EventHero {...hero} photo={photo} layout="phone" />
-                            </PreviewFrame>
-                        </figure>
-                    )}
-                    <figure className="w-full max-w-[320px] space-y-2">
-                        <figcaption className="text-xs font-medium text-ink-muted">
-                            {photo ? "If the photo is removed or cannot load" : "Without a hero photo"}
-                        </figcaption>
-                        <PreviewFrame width={PHONE_WIDTH}>
-                            <EventHero {...hero} photo={null} layout="phone" />
-                        </PreviewFrame>
-                    </figure>
-                </div>
             </TabsContent>
         </Tabs>
     )

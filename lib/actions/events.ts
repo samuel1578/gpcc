@@ -101,13 +101,13 @@ export async function getEventsCount() {
  * Mutations
  */
 
-const HERO_NOT_IN_ALBUM = "The hero photo is not in the linked gallery collection. Remove it or choose another."
+const HERO_NOT_IN_ALBUM = "The hero photo is not in the linked gallery album. Remove it or choose another."
 
 /** Check a changed album link, highlight list or hero photo against the gallery. `heroPhoto` is null unless it was picked there. */
 async function checkEventPhotos(albumId: string | null, highlights: PhotoHighlight[], heroPhoto: string | null): Promise<ActionFailure | null> {
     if (!albumId) {
         if (heroPhoto) return actionFailure(HERO_NOT_IN_ALBUM, { hero_photo: HERO_NOT_IN_ALBUM })
-        return highlights.length > 0 ? actionFailure("Highlight photos need a gallery collection.") : null
+        return highlights.length > 0 ? actionFailure("Highlight photos need a gallery album.") : null
     }
 
     const read = await getAlbumById(albumId)
@@ -115,12 +115,12 @@ async function checkEventPhotos(albumId: string | null, highlights: PhotoHighlig
         if (read.code === "unauthorized") return { ok: false, code: read.code, error: read.error }
         return actionFailure("The gallery could not be reached, so the photo changes could not be checked. Nothing was saved. Please try again.")
     }
-    if (read.status === "not_found") return actionFailure("The selected gallery collection no longer exists. Remove it or choose another.")
+    if (read.status === "not_found") return actionFailure("The selected gallery album no longer exists. Remove it or choose another.")
     if (read.album.title === SPOTLIGHT_ALBUM_TITLE) return actionFailure("The homepage spotlight cannot be linked to an event.")
 
     const urls = new Set(read.album.images.map(({ url }) => url))
     const missing = highlights.filter(({ url }) => !urls.has(url)).length
-    if (missing > 0) return actionFailure(`${missing} highlight photo(s) are not in the selected collection. Remove them and save again.`)
+    if (missing > 0) return actionFailure(`${missing} highlight photo(s) are not in the selected album. Remove them and save again.`)
     if (heroPhoto && !urls.has(heroPhoto)) return actionFailure(HERO_NOT_IN_ALBUM, { hero_photo: HERO_NOT_IN_ALBUM })
     return null
 }

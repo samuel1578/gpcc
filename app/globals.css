@@ -3,6 +3,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Event editor: the site's text grows with the screen, which is too large for a form. */
+.event-editor {
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+}
+
+/* Keeps a focused field clear of the bars above and below it. */
+.event-editor :is(input, textarea, button, [contenteditable]) {
+  scroll-margin-block: 130px;
+}
+
 /* One set of flyers in the /events wall; the track holds the same set several times. */
 @keyframes flyer-drift {
   to {

@@ -129,7 +129,7 @@ function Toolbar({ editor, disabled, isEditingLink, onEditLink }: ToolbarProps) 
             role="toolbar"
             aria-label="Text formatting"
             onKeyDown={onKeyDown}
-            className="sticky top-0 z-10 flex flex-wrap gap-0.5 rounded-t-md border-b border-input bg-white p-1"
+            className="sticky top-[var(--editor-top,0px)] z-10 flex gap-0.5 overflow-x-auto rounded-t-md md:flex-wrap border-b border-input bg-white p-1"
         >
             {tools.map(({ label, icon: Icon, run, isActive, isAvailable, startsGroup }, index) => (
                 <button
@@ -146,8 +146,8 @@ function Toolbar({ editor, disabled, isEditingLink, onEditLink }: ToolbarProps) 
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => !disabled && isAvailable && run()}
                     className={cn(
-                        "flex h-11 w-11 items-center justify-center rounded-md text-ink-muted outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-red-600 aria-disabled:cursor-not-allowed aria-disabled:opacity-35",
-                        isActive && "bg-red-600/10 text-red-700",
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-muted outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-35",
+                        isActive && "bg-black/10 text-ink",
                         startsGroup && "sm:ml-2",
                     )}
                 >
@@ -195,7 +195,7 @@ function LinkForm({ editor, onClose }: { editor: Editor; onClose: () => void }) 
             <Button
                 type="button"
                 variant="ghost"
-                className="h-11 text-red-600"
+                className="h-11 text-ink-muted"
                 onClick={() => {
                     editor.chain().focus().extendMarkRange("link").unsetLink().run()
                     onClose()
@@ -233,7 +233,7 @@ function LinkForm({ editor, onClose }: { editor: Editor; onClose: () => void }) 
                     }}
                     className="h-11 min-w-[200px] flex-1 bg-white"
                 />
-                <Button type="button" className="h-11 bg-red-600 text-white hover:bg-red-700" onClick={apply}>Apply</Button>
+                <Button type="button" className="h-11" onClick={apply}>Apply</Button>
                 {actions}
                 <Button type="button" variant="ghost" className="h-11" onClick={close}>Cancel</Button>
             </div>

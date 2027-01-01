@@ -17,6 +17,9 @@ interface ImageUploadProps {
     folder?: string
     /** Called with the original file once it is stored. */
     onUploaded?: (file: File, url: string) => void
+    onBusyChange?: (isBusy: boolean) => void
+    /** Show the whole image, with quieter colours. */
+    variant?: "default" | "plain"
 }
 
 const MAX_BUCKET_BYTES = 2_000_000
@@ -45,6 +48,8 @@ export function ImageUpload({
     bucket = "testimony-images",
     folder,
     onUploaded,
+    onBusyChange,
+    variant = "default",
 }: ImageUploadProps) {
     const [isUploading, setIsUploading] = useState(false)
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -75,6 +80,7 @@ export function ImageUpload({
 
         try {
             setIsUploading(true)
+            onBusyChange?.(true)
 
             const fileExt = IMAGE_EXTENSIONS[imageType]
             const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`
@@ -101,6 +107,7 @@ export function ImageUpload({
             })
         } finally {
             setIsUploading(false)
+            onBusyChange?.(false)
             if (fileInputRef.current) {
                 fileInputRef.current.value = ""
             }
@@ -124,6 +131,15 @@ export function ImageUpload({
                     disabled && "opacity-50 cursor-not-allowed"
                 )}
                 onClick={() => !value && !disabled && fileInputRef.current?.click()}
+                {...(!value && {
+                    role: "button",
+                    tabIndex: disabled ? -1 : 0,
+                    onKeyDown: (event: React.KeyboardEvent) => {
+                        if (event.key !== "Enter" && event.key !== " ") return
+                        event.preventDefault()
+                        if (!disabled) fileInputRef.current?.click()
+                    },
+                })}
             >
                 {value ? (
                     <>
@@ -131,16 +147,20 @@ export function ImageUpload({
                             src={value}
                             alt="Upload"
                             fill
-                            className="object-cover"
+                            className={variant === "plain" ? "object-contain" : "object-cover"}
                             sizes="(max-width: 768px) 100vw, 300px"
                         />
                         <button
                             type="button"
+                            aria-label="Remove image"
                             onClick={(e) => {
                                 e.stopPropagation()
                                 onRemove()
                             }}
-                            className="absolute top-2 right-2 p-1.5 rounded-full bg-red-500 text-white shadow-lg hover:bg-red-600 transition-colors"
+                            className={cn(
+                                "absolute top-2 right-2 rounded-full text-white shadow-lg transition-colors",
+                                variant === "plain" ? "bg-ink p-3 hover:bg-ink/80" : "bg-red-500 p-1.5 hover:bg-red-600",
+                            )}
                         >
                             <X className="h-4 w-4" />
                         </button>

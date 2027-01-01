@@ -33,8 +33,12 @@ const adminNav = [
     { label: "Pledges", href: "/admin/pledges", icon: HeartHandshake },
 ]
 
+const EVENT_EDITOR = /^\/admin\/events\/(create|[^/]+\/edit)$/
+
 export default function AdminLayoutClient({ children }: { children: ReactNode }) {
     const pathname = usePathname()
+    // These pages have their own bar, which can only stick without the padded scroll area below.
+    const isEventEditor = EVENT_EDITOR.test(pathname)
 
     return (
         <SidebarProvider>
@@ -49,7 +53,7 @@ export default function AdminLayoutClient({ children }: { children: ReactNode })
                                 height={48}
                                 className="h-12 w-auto shrink-0 object-contain sm:h-14"
                             />
-                            <div className="flex min-w-0 flex-col gap-1 truncate group-data-[collapsible=icon]:hidden">
+                            <div className="flex min-w-0 flex-col gap-1 group-data-[collapsible=icon]:hidden">
                                 <span className="font-display text-[15px] font-bold leading-tight tracking-tight text-white">
                                     Global Peace Christian Centre
                                 </span>
@@ -62,7 +66,7 @@ export default function AdminLayoutClient({ children }: { children: ReactNode })
                     <SidebarContent className="p-2">
                         <SidebarMenu>
                             {adminNav.map((item) => {
-                                const active = pathname === item.href
+                                const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))
                                 return (
                                     <SidebarMenuItem key={item.href}>
                                         <SidebarMenuButton
@@ -76,7 +80,7 @@ export default function AdminLayoutClient({ children }: { children: ReactNode })
                                                     : "hover:bg-white/10 text-white/80 hover:text-white"
                                             )}
                                         >
-                                            <Link href={item.href}>
+                                            <Link href={item.href} aria-current={active ? "page" : undefined}>
                                                 <item.icon className="h-4 w-4" />
                                                 <span>{item.label}</span>
                                             </Link>
@@ -100,14 +104,18 @@ export default function AdminLayoutClient({ children }: { children: ReactNode })
                     </SidebarFooter>
                 </Sidebar>
 
-                <SidebarInset className="flex flex-col">
-                    <AdminPageBanner />
-                    <main className="flex-1 overflow-y-auto p-6 lg:p-10">
-                        <div className="mx-auto max-w-7xl">
-                            {children}
-                        </div>
-                    </main>
-                </SidebarInset>
+                {isEventEditor ? (
+                    <SidebarInset className="min-w-0 bg-white">{children}</SidebarInset>
+                ) : (
+                    <SidebarInset className="flex flex-col">
+                        <AdminPageBanner />
+                        <main className="flex-1 overflow-y-auto p-6 lg:p-10">
+                            <div className="mx-auto max-w-7xl">
+                                {children}
+                            </div>
+                        </main>
+                    </SidebarInset>
+                )}
             </div>
         </SidebarProvider>
     )
