@@ -6,7 +6,7 @@ import { MapPin } from "lucide-react"
 import { FlyerLightbox } from "@/components/events/flyer-lightbox"
 import { getEventColours } from "@/lib/event-colours"
 import { getEventDateDisplay, parseEventDate } from "@/lib/event-dates"
-import type { HeroButton, HeroEvent, HeroPhoto } from "@/lib/event-hero"
+import { getTitleScale, type HeroButton, type HeroEvent, type HeroPhoto } from "@/lib/event-hero"
 import type { ImageSize } from "@/lib/image-size"
 import { cn } from "@/lib/utils"
 
@@ -63,12 +63,12 @@ export function EventHero({ event, flyerSize, photo, button, layout = "auto", to
 
                 <div
                     className={cn(
-                        "mx-auto max-w-[1400px] px-[clamp(1.25rem,3cqw,2.5rem)] pt-7 wide:pt-10",
+                        "mx-auto max-w-[1400px] px-[clamp(1.25rem,3cqw,2.5rem)] pt-6",
                         shownPhoto ? "pb-10" : "pb-[calc(5cqw+2.5rem)]",
-                        flyer ? "wide:pb-0" : "wide:pb-[calc(5cqw+4rem)] wide:pt-14",
+                        flyer ? "wide:pb-0" : "wide:pb-[calc(5cqw+3rem)]",
                     )}
                 >
-                    {top && <div className="mb-6">{top}</div>}
+                    {top && <div className="mb-5">{top}</div>}
 
                     <div className={cn("flex flex-col gap-8", flyer && "wide:grid wide:grid-cols-[minmax(0,37fr)_minmax(0,63fr)] wide:gap-[4cqw]")}>
                         <HeroText
@@ -106,9 +106,10 @@ function HeroText({ event, accentText, hasPhoto, hasFlyer, button }: HeroTextPro
             className={cn(
                 "flex min-w-0 flex-col gap-4",
                 hasFlyer
-                    ? "wide:justify-center wide:gap-5 wide:pb-[calc(110px+2rem)]"
+                    // Ends just above the slanted edge, which is lower here than under the flyer.
+                    ? "wide:justify-center wide:gap-[clamp(8px,2svh,20px)] wide:pb-[calc(134px-1.55cqw)]"
                     // Without a flyer the date takes its place on the right.
-                    : "wide:grid wide:grid-cols-[minmax(0,1fr)_auto] wide:content-center wide:items-start wide:gap-x-[5cqw] wide:gap-y-5",
+                    : "wide:grid wide:grid-cols-[minmax(0,1fr)_auto] wide:content-center wide:items-start wide:gap-x-[5cqw] wide:gap-y-[clamp(8px,2.4svh,24px)]",
             )}
         >
             <HeroDate
@@ -118,16 +119,19 @@ function HeroText({ event, accentText, hasPhoto, hasFlyer, button }: HeroTextPro
                 className={cn("wide:order-none", hasPhoto && "order-3", !hasFlyer && "wide:col-start-2 wide:row-span-4 wide:row-start-1")}
             />
             <h1
+                style={{ "--title-scale": getTitleScale(event.title) } as CSSProperties}
                 className={cn(
-                    "font-display text-balance break-words text-[clamp(2.1rem,9cqw,3.25rem)] font-bold leading-[1.05] tracking-tight wide:order-none",
+                    "font-display text-balance break-words text-[max(26px,calc(clamp(34px,9cqw,54px)*var(--title-scale)))] font-bold leading-[1.05] tracking-tight wide:order-none",
                     hasPhoto && "order-1",
-                    hasFlyer ? "wide:text-[clamp(2.1rem,3.7cqw,3.75rem)]" : "wide:col-start-1 wide:text-[clamp(3rem,5.6cqw,5.5rem)]",
+                    hasFlyer
+                        ? "wide:text-[max(22px,calc(min(3.9cqw,8.5svh,72px)*var(--title-scale)))]"
+                        : "wide:col-start-1 wide:text-[max(26px,calc(min(5.6cqw,12svh,104px)*var(--title-scale)))]",
                 )}
             >
                 {event.title || "Untitled event"}
             </h1>
             {event.theme && (
-                <p className={cn("h-sub text-pretty break-words wide:order-none", hasPhoto && "order-2", !hasFlyer && "wide:col-start-1")}>
+                <p className={cn("font-display text-pretty break-words text-[clamp(20px,5.4cqw,26px)] font-medium italic leading-[1.25] wide:order-none wide:text-[clamp(17px,min(1.8cqw,3.6svh),30px)]", hasPhoto && "order-2", !hasFlyer && "wide:col-start-1")}>
                     {event.theme}
                 </p>
             )}
@@ -137,7 +141,7 @@ function HeroText({ event, accentText, hasPhoto, hasFlyer, button }: HeroTextPro
                     <span className="min-w-0 break-words">{event.venue}</span>
                 </p>
             )}
-            {button && <div className={cn("pt-2 wide:order-none", hasPhoto && "order-5", !hasFlyer && "wide:col-start-1")}>{button}</div>}
+            {button && <div className={cn("pt-1 wide:order-none", hasPhoto && "order-5", !hasFlyer && "wide:col-start-1")}>{button}</div>}
         </div>
     )
 }
@@ -156,7 +160,7 @@ function HeroDate({ event, accentText, isSmall, className }: HeroDateProps) {
     const start = parseEventDate(event.start_date)?.iso
     if (date.kind === "range") {
         return (
-            <p className={cn("font-display text-[clamp(1.75rem,8cqw,2.75rem)] font-semibold lining-nums leading-[1.1] wide:text-[clamp(1.75rem,3cqw,3.25rem)]", className)}>
+            <p className={cn("font-display text-[clamp(28px,8cqw,44px)] font-semibold lining-nums leading-[1.1] wide:text-[clamp(26px,min(3.1cqw,6.4svh),56px)]", className)}>
                 <time dateTime={start} className="block">{date.from} –</time>
                 <time dateTime={parseEventDate(event.end_date)?.iso} className="block" style={{ color: accentText }}>{date.to}</time>
             </p>
@@ -167,15 +171,15 @@ function HeroDate({ event, accentText, isSmall, className }: HeroDateProps) {
             <time dateTime={start}>
                 <span
                     className={cn(
-                        "block whitespace-nowrap leading-[0.85] tracking-tight wide:text-[clamp(6rem,11cqw,11rem)]",
-                        isSmall ? "text-[clamp(3.25rem,15cqw,4.5rem)]" : "text-[clamp(4.5rem,24cqw,7.5rem)]",
+                        "block whitespace-nowrap leading-[0.85] tracking-tight wide:text-[clamp(72px,min(11cqw,17svh),200px)]",
+                        isSmall ? "text-[clamp(52px,15cqw,72px)]" : "text-[clamp(72px,24cqw,120px)]",
                     )}
                 >
                     {date.days}
                 </span>
                 {" "}
                 <span
-                    className="mt-2 block text-[clamp(1.35rem,6cqw,1.9rem)] leading-tight wide:mt-3 wide:text-[clamp(1.5rem,2.2cqw,2.25rem)]"
+                    className="mt-2 block text-[clamp(22px,6cqw,30px)] leading-tight wide:text-[clamp(20px,min(2.1cqw,4.4svh),38px)]"
                     style={{ color: accentText }}
                 >
                     {date.month}
@@ -264,7 +268,7 @@ function Flyer({ src, alt, size, onError }: FlyerProps) {
     return (
         <div
             style={{ "--flyer-ratio": ratio } as CSSProperties}
-            className="w-[min(100%,calc(var(--flyer-height)*var(--flyer-ratio)))] [--flyer-height:560px] wide:[--flyer-height:640px]"
+            className="w-[min(100%,calc(var(--flyer-height)*var(--flyer-ratio)))] [--flyer-height:560px] wide:[--flyer-height:min(640px,76svh)]"
         >
             <FlyerLightbox src={src} alt={alt} size={shownSize}>
                 <img

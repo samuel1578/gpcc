@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { Calendar, MapPin, Clock, ArrowRight, Sparkles, AlertCircle } from "lucide-react"
@@ -10,6 +10,7 @@ import { EditableSection } from "@/components/design-mode/editable"
 import type { Event } from "@/lib/types/database"
 import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
+import { splitEvents } from "@/lib/event-dates"
 
 interface EventsListProps {
   events: Event[]
@@ -17,31 +18,14 @@ interface EventsListProps {
 }
 
 export function EventsList({ events, renderedAt }: EventsListProps) {
-  const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming")
+  const [chosenTab, setActiveTab] = useState<"upcoming" | "past" | null>(null)
   // The page is cached: hydrate with the time it was rendered, then switch to
   // the visitor's clock so upcoming/past is correct.
   const [now, setNow] = useState(() => new Date(renderedAt))
   useEffect(() => setNow(new Date()), [])
 
-  // Split into upcoming and past events
-  const upcomingEvents = events.filter((e) => {
-    const endDate = e.end_date ? new Date(e.end_date) : (e.start_date ? new Date(e.start_date) : null)
-    // Set to end of the day for date comparison
-    if (endDate) {
-      endDate.setHours(23, 59, 59, 999)
-      return endDate >= now
-    }
-    return true
-  }).sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
-
-  const pastEvents = events.filter((e) => {
-    const endDate = e.end_date ? new Date(e.end_date) : (e.start_date ? new Date(e.start_date) : null)
-    if (endDate) {
-      endDate.setHours(23, 59, 59, 999)
-      return endDate < now
-    }
-    return false
-  }).sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
+  const { upcoming: upcomingEvents, past: pastEvents } = splitEvents(events, now)
+  const activeTab = chosenTab ?? (upcomingEvents.length > 0 || pastEvents.length === 0 ? "upcoming" : "past")
 
   // Spotlight Event: First featured upcoming event, or simply the soonest upcoming event
   const spotlightEvent = upcomingEvents.find((e) => e.featured) || upcomingEvents[0]
@@ -118,17 +102,11 @@ export function EventsList({ events, renderedAt }: EventsListProps) {
           <div className="relative overflow-hidden rounded-3xl glass-panel-strong shadow-2xl border border-white/25 md:grid md:grid-cols-12 gap-0 min-h-[420px]">
             {/* Poster Side */}
             <div className="relative md:col-span-5 h-[300px] md:h-auto overflow-hidden bg-black/5">
-              {spotlightEvent.cover_image ? (
-                <img
-                  src={spotlightEvent.cover_image}
-                  alt={spotlightEvent.title}
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              ) : (
+              <Flyer src={spotlightEvent.cover_image} alt={spotlightEvent.title} className="absolute inset-0 h-full w-full object-cover">
                 <div className="flex h-full w-full items-center justify-center bg-red-500/10 text-red-600">
                   <Calendar className="h-12 w-12" />
                 </div>
-              )}
+              </Flyer>
               <div className="absolute top-4 left-4 flex gap-2">
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest bg-red-600 text-white px-3 py-1 rounded-full shadow-md">
                   <Sparkles className="h-3 w-3" /> Spotlight
@@ -205,17 +183,15 @@ export function EventsList({ events, renderedAt }: EventsListProps) {
                 <div>
                   {/* Poster Thumbnail */}
                   <div className="relative aspect-video w-full overflow-hidden bg-black/5 border-b border-white/10">
-                    {event.cover_image ? (
-                      <img
-                        src={event.cover_image}
-                        alt={event.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
+                    <Flyer
+                      src={event.cover_thumbnail || event.cover_image}
+                      alt={event.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    >
                       <div className="flex h-full w-full items-center justify-center bg-red-500/10 text-red-600">
                         <Calendar className="h-8 w-8" />
                       </div>
-                    )}
+                    </Flyer>
                     <div className="absolute top-3 left-3 flex gap-1.5">
                       <span className="text-[9px] font-bold uppercase tracking-widest bg-black/60 text-white px-2.5 py-1 rounded-full shadow-md">
                         {event.event_type === "week_event" ? "Week Event" : "Season Event"}
@@ -270,5 +246,26 @@ export function EventsList({ events, renderedAt }: EventsListProps) {
         </RevealStagger>
       )}
     </EditableSection>
+  )
+}
+
+/** A flyer, or `children` if there is none or it cannot be loaded. */
+function Flyer({ src, alt, className, children }: { src: string | null; alt: string; className: string; children: ReactNode }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (!src || src === failedSrc) return children
+
+  return (
+    <img
+      // It may have failed before React was ready to hear about it.
+      ref={(image) => {
+        if (image?.complete && image.naturalWidth === 0) setFailedSrc(src)
+      }}
+      src={src}
+      alt={alt}
+      // Below the hero, so it should not be loaded ahead of it.
+      fetchPriority="low"
+      onError={() => setFailedSrc(src)}
+      className={className}
+    />
   )
 }

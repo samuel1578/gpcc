@@ -1,27 +1,19 @@
 import type { Event } from "@/lib/types/database"
-import { cn } from "@/lib/utils"
 
 interface ScriptureBlockProps {
     event: Pick<Event, "scripture" | "scripture_text" | "scripture_translation">
-    theme: "light" | "dark"
 }
 
 /** The verse with its reference, or the reference alone. Nothing if there is neither. */
-export function ScriptureBlock({ event, theme }: ScriptureBlockProps) {
+export function ScriptureBlock({ event }: ScriptureBlockProps) {
     const reference = event.scripture?.trim()
     // Quote marks are added below, so any typed around the verse would show twice.
     const verse = event.scripture_text?.trim().replace(/^["“”]+|["“”]+$/g, "").trim()
     const translation = event.scripture_translation?.trim()
     if (!reference && !verse) return null
 
-    const isDark = theme === "dark"
     return (
-        <figure
-            className={cn(
-                "flex flex-col items-start gap-5 rounded-2xl border p-6 sm:p-8 lg:flex-row lg:items-center lg:gap-8",
-                isDark ? "border-white/10 bg-white/5 text-white shadow-xl" : "border-black/5 bg-white text-ink shadow-sm",
-            )}
-        >
+        <figure className="flex flex-col items-start gap-5 rounded-3xl border border-black/5 bg-white p-6 text-ink shadow-[var(--shadow-soft)] sm:p-8 lg:flex-row lg:items-center lg:gap-10 lg:p-10">
             {/* A mask, so the black drawing takes the text colour. The file has empty space above and below. */}
             <span
                 aria-hidden
@@ -37,7 +29,7 @@ export function ScriptureBlock({ event, theme }: ScriptureBlockProps) {
                             <figcaption className="break-words font-semibold">
                                 {reference}
                                 {translation && (
-                                    <span className={cn("font-normal", isDark ? "text-white/70" : "text-ink-muted")}>
+                                    <span className="font-normal text-ink-muted">
                                         {reference && " · "}{translation}
                                     </span>
                                 )}

@@ -1,18 +1,27 @@
+import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { getEventBySlug, getPublishedEvents } from "@/lib/data/events"
-import { Reveal, RevealStagger } from "@/components/motion/reveal"
-import { Calendar, MapPin, Clock, ChevronLeft } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { format } from "date-fns"
-import { AdaptivePoster } from "../adaptive-poster"
+import { ChevronLeft, Clock, MapPin, Navigation } from "lucide-react"
 import { PhotoHighlights } from "../_components/photo-highlights"
+import { EventHero } from "@/components/events/event-hero"
 import { EventDetailsText } from "@/components/events/rich-text"
 import { ScriptureBlock } from "@/components/events/scripture-block"
-import { getImageSize, type ImageSize } from "@/lib/image-size"
+import { getEventBySlug, getPublishedEvents } from "@/lib/data/events"
+import { getSizedPhoto, loadAlbum } from "@/lib/data/gallery"
+import { getHeroButton, getHeroPhotoUrl, type HeroPhoto } from "@/lib/event-hero"
+import { resolveEventPhotos } from "@/lib/event-photos"
+import type { AlbumRead } from "@/lib/gallery-read"
+import { getImageSize } from "@/lib/image-size"
+import { SITE } from "@/lib/site"
+import type { Event } from "@/lib/types/database"
 
 export const revalidate = 86400
 export const dynamicParams = true
+
+/** Shared instead of a flyer by events that have none; the same picture as the rest of the site. */
+const DEFAULT_SHARE_IMAGE = { url: "/images/hero/hero22.webp", width: 1920, height: 1280, alt: SITE.name }
+
+const PANEL = "rounded-3xl border border-black/5 bg-white p-6 text-ink shadow-[var(--shadow-soft)] sm:p-8 lg:p-10"
 
 export async function generateStaticParams() {
     const events = await getPublishedEvents()
@@ -25,7 +34,7 @@ interface EventDetailPageProps {
     }>
 }
 
-export async function generateMetadata({ params }: EventDetailPageProps) {
+export async function generateMetadata({ params }: EventDetailPageProps): Promise<Metadata> {
     const { slug } = await params
     const event = await getEventBySlug(slug)
 
@@ -38,16 +47,42 @@ export async function generateMetadata({ params }: EventDetailPageProps) {
         }
     }
 
+    // The small copy: some apps ignore large pictures.
+    const flyer = event.cover_thumbnail || event.cover_image
+    const image = flyer ? { url: flyer, alt: `Flyer for ${event.title}`, ...await getImageSize(flyer) } : DEFAULT_SHARE_IMAGE
+    const description = event.short_description ?? undefined
+
+    // These replace the site's own previews completely, so they repeat what all pages share.
     return {
         title: `${event.title} | GPCC`,
-        description: event.short_description,
+        description,
         alternates: {
             canonical: `/events/${slug}`,
         },
         openGraph: {
+            type: "website",
+            locale: "en_GH",
+            siteName: `${SITE.name} (${SITE.shortName})`,
             url: `/events/${slug}`,
+            title: event.title,
+            description,
+            images: [image],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title: event.title,
+            description,
+            images: [image],
         },
     }
+}
+
+async function getHeroPhoto(event: Event, album: AlbumRead | null): Promise<HeroPhoto | null> {
+    const url = getHeroPhotoUrl(event, album)
+    if (!url) return null
+    // Only uploaded photos have smaller copies.
+    const sources = event.hero_photo_source === "upload" ? (await getSizedPhoto(url)).sources : []
+    return { url, sources, focalX: event.hero_focal_x, focalY: event.hero_focal_y }
 }
 
 export default async function EventDetailPage({ params }: EventDetailPageProps) {
@@ -58,334 +93,103 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
         notFound()
     }
 
-    const posterSize = await getImageSize(event.cover_image)
-    const startDate = event.start_date ? new Date(event.start_date) : null
-    const endDate = event.end_date ? new Date(event.end_date) : null
-    const isValidStart = startDate && !isNaN(startDate.getTime())
-    const isValidEnd = endDate && !isNaN(endDate.getTime())
-
-    function formatEventDateRange() {
-        if (!isValidStart) return "Date TBD"
-        if (!isValidEnd) return format(startDate, "MMMM d, yyyy")
-
-        const isSameDay = startDate.toDateString() === endDate.toDateString()
-        if (isSameDay) {
-            return format(startDate, "MMMM d, yyyy")
-        }
-
-        const isSameMonth = startDate.getMonth() === endDate.getMonth() && startDate.getFullYear() === endDate.getFullYear()
-        if (isSameMonth) {
-            return `${format(startDate, "MMMM d")} – ${format(endDate, "d, yyyy")}`
-        }
-
-        return `${format(startDate, "MMMM d")} – ${format(endDate, "MMMM d, yyyy")}`
-    }
-
-    const scheduleItems = Array.isArray(event.schedule) ? event.schedule : []
-
-    if (event.event_type === "season_event") {
-        return (
-            <SeasonEventLayout
-                event={event}
-                dateLabel={formatEventDateRange()}
-                posterSize={posterSize}
-                scheduleItems={scheduleItems}
-            />
-        )
-    }
+    const album = event.gallery_album_id ? await loadAlbum(event.gallery_album_id) : null
+    const { photos, galleryHref } = album
+        ? resolveEventPhotos(event.title, event.photo_highlights, album)
+        : { photos: [], galleryHref: null }
+    const [flyerSize, heroPhoto] = await Promise.all([getImageSize(event.cover_image), getHeroPhoto(event, album)])
+    const venue = event.venue?.trim()
 
     return (
-        <WeekEventLayout
-            event={event}
-            dateLabel={formatEventDateRange()}
-            posterSize={posterSize}
-            scheduleItems={scheduleItems}
-        />
-    )
-}
-
-/* ==========================================================================
-   SEASON EVENT LAYOUT: Cinematic, scripture-focused, atmospheric storytelling
-   ========================================================================== */
-interface LayoutProps {
-    event: any
-    dateLabel: string
-    posterSize: ImageSize | null
-    scheduleItems: any[]
-}
-
-function SeasonEventLayout({ event, dateLabel, posterSize, scheduleItems }: LayoutProps) {
-    return (
-        <div className="min-h-screen bg-[#0f1419] text-white/90 pb-24 pt-[calc(var(--header-height)+2.5rem)]">
-            {/* Ambient Background Glow */}
-            {event.cover_image && (
-                <div className="absolute inset-0 h-[60vh] w-full overflow-hidden pointer-events-none opacity-20 filter blur-3xl">
-                    <img src={event.cover_image} alt="" className="h-full w-full object-cover scale-125" />
-                </div>
-            )}
-
-            <div className="relative mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-16">
-                {/* Back Button */}
-                <Reveal>
-                    <Link href="/events" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/60 hover:text-white transition-colors">
-                        <ChevronLeft className="h-4 w-4 text-red-500" /> Back to Events
+        <article>
+            <EventHero
+                // Only what the hero shows: these values are sent to the browser.
+                event={{
+                    title: event.title,
+                    theme: event.theme,
+                    venue: event.venue,
+                    start_date: event.start_date,
+                    end_date: event.end_date,
+                    cover_image: event.cover_image,
+                    flyer_background: event.flyer_background,
+                    flyer_accent: event.flyer_accent,
+                    hero_background: event.hero_background,
+                    hero_accent: event.hero_accent,
+                }}
+                flyerSize={flyerSize}
+                photo={heroPhoto}
+                button={getHeroButton(event, galleryHref)}
+                top={(
+                    <Link href="/events" className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline">
+                        <ChevronLeft className="h-4 w-4" aria-hidden /> Back to Events
                     </Link>
-                </Reveal>
+                )}
+            />
 
-                {/* Hero Block */}
-                <div className="grid gap-12 lg:grid-cols-12 items-center">
-                    {/* Poster Side */}
-                    <Reveal className="lg:col-span-5 flex justify-center">
-                        <AdaptivePoster
-                            src={event.cover_image}
-                            alt={event.title}
-                            size={posterSize}
-                            badge={event.featured ? "Featured Campaign" : null}
-                            theme="dark"
-                        />
-                    </Reveal>
+            {/* The site background is dark below 1024px and light above, so all text sits on white panels. */}
+            <div className="mx-auto max-w-[1400px] space-y-6 px-4 pb-20 pt-10 sm:px-6 lg:space-y-8 lg:px-10 lg:pb-24 lg:pt-14">
+                <ScriptureBlock event={event} />
 
-                    {/* Meta & Storytelling Side */}
-                    <div className="lg:col-span-7 space-y-8">
-                        <RevealStagger className="space-y-4" staggerChildren={0.06}>
-                            <span className="text-xs font-bold uppercase tracking-widest text-red-500 px-3 py-1 rounded-full bg-red-500/10 w-fit">
-                                Spiritual Season
-                            </span>
-                            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-                                {event.title}
-                            </h1>
-                            {event.theme && (
-                                <p className="font-display text-xl sm:text-2xl font-semibold text-white/80 italic">
-                                    Theme: "{event.theme}"
-                                </p>
-                            )}
-                        </RevealStagger>
-
-                        {/* Scripture Callout */}
-                        {(event.scripture || event.scripture_text) && (
-                            <Reveal delay={0.15}>
-                                <ScriptureBlock event={event} theme="dark" />
-                            </Reveal>
-                        )}
-
-                        {/* Timing / Location Details */}
-                        <Reveal delay={0.2}>
-                            <div className="grid gap-4 sm:grid-cols-2 text-sm text-white/70 border-t border-b border-white/10 py-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-red-500 border border-white/10">
-                                        <Calendar className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] uppercase font-bold tracking-wider text-white/40">Duration</p>
-                                        <p className="font-semibold text-white">{dateLabel}</p>
-                                    </div>
-                                </div>
-                                {event.venue && (
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-red-500 border border-white/10">
-                                            <MapPin className="h-5 w-5" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[10px] uppercase font-bold tracking-wider text-white/40">Gathering Point</p>
-                                            <p className="font-semibold text-white truncate max-w-[200px]">{event.venue}</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </Reveal>
-                    </div>
-                </div>
-
-                {/* Campaign Storytelling Description */}
-                <div className="grid gap-12 lg:grid-cols-12 pt-8">
-                    <div className="lg:col-span-7 space-y-6">
-                        <Reveal>
-                            <h2 className="font-display text-2xl font-bold text-white border-b border-white/10 pb-3">
-                                About the Campaign
-                            </h2>
-                        </Reveal>
-                        <Reveal delay={0.1}>
-                            <p className="body-lg text-white/70 leading-relaxed font-light">
-                                {event.short_description}
-                            </p>
-                        </Reveal>
-                        {(event.details_rich || event.full_description) && (
-                            <Reveal delay={0.15}>
-                                <EventDetailsText
-                                    event={event}
-                                    className="text-white/60 leading-relaxed font-light [--rich-text-link:#fca5a5] [--rich-text-strong:rgba(255,255,255,0.9)]"
-                                />
-                            </Reveal>
-                        )}
-                    </div>
-
-                    {/* Atmospheric Schedule Builder Side */}
-                    {scheduleItems.length > 0 && (
-                        <div className="lg:col-span-5 space-y-6">
-                            <Reveal>
-                                <h3 className="font-display text-2xl font-bold text-white border-b border-white/10 pb-3">
-                                    Fasting &amp; Prayer Schedule
-                                </h3>
-                            </Reveal>
-                            <RevealStagger className="space-y-4" staggerChildren={0.06}>
-                                {scheduleItems.map((item: any, idx: number) => (
-                                    <div key={idx} className="flex gap-4 p-5 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition-colors">
-                                        <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-red-600/10 text-red-500 border border-red-500/20">
-                                            <span className="text-[10px] font-bold uppercase tracking-wider">Day</span>
-                                            <span className="text-sm font-extrabold leading-none">{idx + 1}</span>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <p className="text-xs font-bold text-red-500 uppercase tracking-wider">{item.day}</p>
-                                            <h4 className="text-sm font-bold text-white leading-tight">{item.title}</h4>
-                                            <p className="text-xs text-white/50 flex items-center gap-1 mt-1">
-                                                <Clock className="h-3.5 w-3.5" /> {item.time}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </RevealStagger>
+                <div className={venue ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] lg:gap-8" : undefined}>
+                    <section aria-labelledby="event-details" className={PANEL}>
+                        <h2 id="event-details" className="border-b border-black/5 pb-3 font-display text-2xl font-bold sm:text-3xl">
+                            Event Details
+                        </h2>
+                        <div className="mt-5 max-w-[70ch] space-y-5 text-[17px] leading-relaxed text-ink-muted">
+                            {event.short_description && <p className="text-lg text-ink">{event.short_description}</p>}
+                            <EventDetailsText event={event} />
                         </div>
+                    </section>
+
+                    {venue && (
+                        <section aria-labelledby="event-venue" className={PANEL}>
+                            <h2 id="event-venue" className="font-display text-2xl font-bold">Venue</h2>
+                            <p className="mt-3 flex items-start gap-2.5 text-[17px] leading-relaxed">
+                                <MapPin className="mt-1 h-5 w-5 shrink-0 text-red-600" aria-hidden />
+                                <span className="min-w-0 break-words">{venue}</span>
+                            </p>
+                            <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-red-700"
+                            >
+                                <Navigation className="h-4 w-4" aria-hidden /> Get directions
+                            </a>
+                        </section>
                     )}
                 </div>
 
-                <PhotoHighlights event={event} theme="dark" />
+                <Schedule event={event} />
+                <PhotoHighlights title={event.title} photos={photos} galleryHref={galleryHref} />
             </div>
-        </div>
+        </article>
     )
 }
 
-/* ==========================================================================
-   WEEK EVENT LAYOUT: Schedule-focused, daily timeline agenda sections
-   ========================================================================== */
-function WeekEventLayout({ event, dateLabel, posterSize, scheduleItems }: LayoutProps) {
+function Schedule({ event }: { event: Event }) {
+    const items: { day: string; title: string; time: string }[] = Array.isArray(event.schedule) ? event.schedule : []
+    if (items.length === 0) return null
+
     return (
-        <div className="min-h-screen bg-[#f5f3ee] text-ink pb-24 pt-[calc(var(--header-height)+2.5rem)]">
-            <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-16">
-                {/* Back Button */}
-                <Reveal>
-                    <Link href="/events" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-ink transition-colors">
-                        <ChevronLeft className="h-4 w-4 text-red-600" /> Back to Events
-                    </Link>
-                </Reveal>
-
-                {/* Hero Header Block */}
-                <div className="grid gap-12 lg:grid-cols-12 items-start">
-                    {/* Poster Side */}
-                    <Reveal className="lg:col-span-5 flex justify-center w-full">
-                        <AdaptivePoster
-                            src={event.cover_image}
-                            alt={event.title}
-                            size={posterSize}
-                            badge={event.featured ? "Featured Event" : null}
-                            theme="light"
-                        />
-                    </Reveal>
-
-                    {/* Details Side */}
-                    <div className="lg:col-span-7 space-y-8">
-                        <RevealStagger className="space-y-4" staggerChildren={0.06}>
-                            <span className="text-xs font-bold uppercase tracking-widest text-red-600 px-3 py-1 rounded-full bg-red-500/10 w-fit">
-                                Week Event / Conference
-                            </span>
-                            <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-ink leading-tight">
-                                {event.title}
-                            </h1>
-                            {event.theme && (
-                                <p className="font-display text-xl sm:text-2xl font-semibold text-ink-muted italic">
-                                    Theme: "{event.theme}"
-                                </p>
-                            )}
-                        </RevealStagger>
-
-                        {/* Anchor Scripture */}
-                        {(event.scripture || event.scripture_text) && (
-                            <Reveal delay={0.15}>
-                                <ScriptureBlock event={event} theme="light" />
-                            </Reveal>
-                        )}
-
-                        {/* Timing / Location Details */}
-                        <Reveal delay={0.2}>
-                            <div className="grid gap-4 sm:grid-cols-2 text-sm text-ink-muted border-t border-b border-black/5 py-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 border border-black/5 shadow-sm">
-                                        <Calendar className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] uppercase font-bold tracking-wider text-ink-muted/60">Dates</p>
-                                        <p className="font-semibold text-ink">{dateLabel}</p>
-                                    </div>
-                                </div>
-                                {event.venue && (
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 border border-black/5 shadow-sm">
-                                            <MapPin className="h-5 w-5" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[10px] uppercase font-bold tracking-wider text-ink-muted/60">Venue</p>
-                                            <p className="font-semibold text-ink truncate max-w-[200px]">{event.venue}</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </Reveal>
-
-                        {/* Timeline Schedule Section — nested under Timing/Location, before Event Details */}
-                        {scheduleItems.length > 0 && (
-                            <div className="space-y-8 pt-4">
-                                <Reveal>
-                                    <div className="space-y-1">
-                                        <p className="label-cap text-red-600">Day by Day</p>
-                                        <h2 className="font-display text-2xl font-bold text-ink">
-                                            Agenda &amp; Schedule
-                                        </h2>
-                                        <p className="text-sm text-ink-muted">
-                                            Join us for each of these scheduled sessions during the week.
-                                        </p>
-                                    </div>
-                                </Reveal>
-
-                                <RevealStagger className="relative border-l-2 border-red-600/20 pl-6 space-y-6 py-2" staggerChildren={0.07}>
-                                    {scheduleItems.map((item: any, idx: number) => (
-                                        <div key={idx} className="relative group">
-                                            {/* Timeline Node Bullet */}
-                                            <div className="absolute -left-[27px] top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-red-600 border-4 border-[#f5f3ee] shadow-sm group-hover:scale-125 transition-transform duration-300" />
-
-                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-black/5 hover:shadow-md transition-shadow duration-300 shadow-sm">
-                                                <div className="space-y-1">
-                                                    <span className="text-[10px] font-bold text-red-600 uppercase tracking-widest bg-red-500/10 px-2.5 py-1 rounded-full">
-                                                        {item.day}
-                                                    </span>
-                                                    <h4 className="font-display text-base sm:text-lg font-bold text-ink pt-1 leading-tight">
-                                                        {item.title}
-                                                    </h4>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-sm text-ink-muted font-semibold shrink-0 bg-black/5 px-3 py-1.5 rounded-xl border border-black/5">
-                                                    <Clock className="h-4 w-4 text-red-600" />
-                                                    <span>{item.time}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </RevealStagger>
-                            </div>
-                        )}
-
-                        {/* About/Description */}
-                        <div className="space-y-4 pt-4">
-                            <h2 className="font-display text-2xl font-bold text-ink border-b border-black/5 pb-2">
-                                Event Details
-                            </h2>
-                            <p className="body-lg text-ink-muted leading-relaxed font-light">
-                                {event.short_description}
-                            </p>
-                            <EventDetailsText event={event} className="text-ink-muted leading-relaxed font-light text-sm" />
+        <section aria-labelledby="event-schedule" className={PANEL}>
+            <h2 id="event-schedule" className="border-b border-black/5 pb-3 font-display text-2xl font-bold sm:text-3xl">
+                {event.event_type === "season_event" ? "Fasting & Prayer Schedule" : "Agenda & Schedule"}
+            </h2>
+            <ol className="ml-1.5 mt-6 space-y-6 border-l-2 border-red-600/20 pl-6">
+                {items.map((item, index) => (
+                    <li key={index} className="relative flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                        <span aria-hidden className="absolute -left-[32px] top-1.5 h-3.5 w-3.5 rounded-full border-4 border-white bg-red-600 ring-1 ring-red-600/30" />
+                        <div className="min-w-0">
+                            <p className="text-sm font-bold text-red-700">{item.day}</p>
+                            <h3 className="break-words font-display text-xl font-bold leading-tight">{item.title}</h3>
                         </div>
-                    </div>
-                </div>
-
-                <PhotoHighlights event={event} theme="light" />
-            </div>
-        </div>
+                        <p className="flex shrink-0 items-center gap-2 font-semibold text-ink-muted">
+                            <Clock className="h-4 w-4 text-red-600" aria-hidden /> {item.time}
+                        </p>
+                    </li>
+                ))}
+            </ol>
+        </section>
     )
 }

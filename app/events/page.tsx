@@ -1,11 +1,16 @@
-import { PageHero } from "@/components/layout/page-hero"
 import { ParallaxContent } from "@/components/layout/parallax-content"
+import { EventsHero } from "./_components/events-hero"
 import { EventsList } from "./_components/events-list"
 import { getPublishedEvents } from "@/lib/data/events"
+import { WALL_LIMIT, type WallFlyer } from "@/lib/event-wall"
+import { getImageSize } from "@/lib/image-size"
 import { SITE } from "@/lib/site"
+import type { Event } from "@/lib/types/database"
 import { Metadata } from "next"
 
 export const revalidate = 86400
+
+const LIST_ID = "all-events"
 
 export const metadata: Metadata = {
   title: "Events",
@@ -18,22 +23,35 @@ export const metadata: Metadata = {
   },
 }
 
+/** The newest events' flyers, in their small copies where those exist. */
+function getWallFlyers(events: Event[]): Promise<WallFlyer[]> {
+  const newest = events
+    .filter((event) => event.cover_image)
+    .sort((a, b) => (b.start_date ?? "").localeCompare(a.start_date ?? ""))
+    .slice(0, WALL_LIMIT)
+
+  return Promise.all(newest.map(async ({ id, cover_image, cover_thumbnail }) => {
+    const url = cover_thumbnail || cover_image!
+    return { id, url, size: await getImageSize(url) }
+  }))
+}
+
 export default async function EventsPage() {
   const events = await getPublishedEvents()
+  const renderedAt = new Date().toISOString()
 
   return (
     <>
-      <PageHero
-        pageKey="events"
-        eyebrow="Events"
-        title="Come and see what God is doing."
-        description="Conferences, retreats, outreach weekends, and community gatherings — all year long."
-        variant="light"
-        backgroundImage="/images/events/evhero.jpg"
-        imageStrip
+      <EventsHero
+        events={events.map(({ slug, title, start_date, end_date }) => ({ slug, title, start_date, end_date }))}
+        flyers={await getWallFlyers(events)}
+        renderedAt={renderedAt}
+        listId={LIST_ID}
       />
       <ParallaxContent>
-        <EventsList events={events} renderedAt={new Date().toISOString()} />
+        <div id={LIST_ID} className="scroll-mt-[var(--header-height)]">
+          <EventsList events={events} renderedAt={renderedAt} />
+        </div>
       </ParallaxContent>
     </>
   )

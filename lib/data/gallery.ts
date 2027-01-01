@@ -17,10 +17,10 @@ export async function getAlbums(): Promise<Album[]> {
 }
 
 /** Used when a photo's size cannot be read. */
-const FALLBACK_SIZE = { width: 800, height: 1000 }
+export const FALLBACK_SIZE = { width: 800, height: 1000 }
 
 /** Reads the original and its smaller copies, so a copy is offered only if it exists. */
-async function toHomepagePhoto({ url, label }: Pick<HomepagePhoto, "url" | "label">): Promise<HomepagePhoto> {
+export async function getSizedPhoto(url: string): Promise<Omit<HomepagePhoto, "label">> {
     const [original, ...copies] = await Promise.all([
         getImageSize(url),
         ...VARIANT_EDGES.map(async (edge) => {
@@ -33,7 +33,7 @@ async function toHomepagePhoto({ url, label }: Pick<HomepagePhoto, "url" | "labe
     const sources = copies.filter((copy) => copy !== null)
     // The largest copy is enough for any screen. Without it, offer the original too.
     if (sources.length > 0 && !copies.at(-1) && original) sources.push({ url, width: original.width })
-    return { url, label, ...(original ?? FALLBACK_SIZE), sources }
+    return { url, ...(original ?? FALLBACK_SIZE), sources }
 }
 
 /** The homepage photos with their sizes. Sizes are cached, and one that cannot be read affects only its photo. */
@@ -52,7 +52,7 @@ export async function getSpotlightImages(): Promise<HomepagePhoto[]> {
     return Promise.all(
         toSpotlightImages(read.album)
             .slice(0, HOMEPAGE_PHOTO_LIMIT)
-            .map(toHomepagePhoto),
+            .map(async ({ url, label }) => ({ ...await getSizedPhoto(url), label })),
     )
 }
 

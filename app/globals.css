@@ -3,6 +3,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* One set of flyers in the /events wall; the track holds the same set several times. */
+@keyframes flyer-drift {
+  to {
+    transform: translate3d(0, calc(-100% / var(--flyer-sets)), 0);
+  }
+}
+
 /* Desktop layout of the event hero. The admin preview forces either layout with data-hero-layout. */
 @custom-variant wide {
   &:is([data-hero-layout='desktop'] *) {

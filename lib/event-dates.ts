@@ -34,3 +34,34 @@ export function getEventDateDisplay(start: string | null | undefined, end: strin
         to: `${to.day} ${to.month} ${to.year}`,
     }
 }
+
+type DatedEvent = { start_date: string; end_date: string }
+
+/** The last calendar day of an event, or null without a usable date. */
+function getLastDay(event: DatedEvent): string | null {
+    return (parseEventDate(event.end_date) ?? parseEventDate(event.start_date))?.iso ?? null
+}
+
+/**
+ * Upcoming events, soonest first, and past ones, latest first. An event is past
+ * from the day after it ends. Days are counted in UTC, which is Ghana's time.
+ */
+export function splitEvents<T extends DatedEvent>(events: T[], now: Date): { upcoming: T[]; past: T[] } {
+    const today = now.toISOString().slice(0, 10)
+    const isPast = (event: T) => {
+        const lastDay = getLastDay(event)
+        return lastDay !== null && lastDay < today
+    }
+    const byStart = (a: T, b: T) => (a.start_date ?? "").localeCompare(b.start_date ?? "")
+    return {
+        upcoming: events.filter((event) => !isPast(event)).sort(byStart),
+        past: events.filter(isPast).sort((a, b) => byStart(b, a)),
+    }
+}
+
+/** One line: "12 September 2026", "18–22 November 2026" or "1 June – 10 July 2026". */
+export function formatEventDates(event: DatedEvent): string {
+    const date = getEventDateDisplay(event.start_date, event.end_date)
+    if (date.kind === "unknown") return "Date to be announced"
+    return date.kind === "days" ? `${date.days} ${date.month}` : `${date.from} – ${date.to}`
+}
