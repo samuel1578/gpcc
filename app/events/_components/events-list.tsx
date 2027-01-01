@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Calendar, MapPin, Clock, ArrowRight, Sparkles, AlertCircle } from "lucide-react"
+import { Calendar, MapPin, Clock, ArrowRight, Sparkles } from "lucide-react"
 import { fadeUp, ease } from "@/lib/motion"
 import { Reveal, RevealStagger } from "@/components/motion/reveal"
 import { EditableSection } from "@/components/design-mode/editable"
@@ -163,17 +163,7 @@ export function EventsList({ events, renderedAt }: EventsListProps) {
       )}
 
       {/* Main Events List */}
-      {events.length === 0 ? null : displayEvents.length === 0 ? (
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/5 p-8 text-center bg-white/20 max-lg:bg-white/95 backdrop-blur-sm">
-          <AlertCircle className="h-8 w-8 text-ink-muted/50 mb-3" />
-          <h3 className="font-display text-xl font-semibold text-ink">No events found</h3>
-          <p className="mt-2 text-ink-muted max-w-xs text-sm">
-            {activeTab === "upcoming"
-              ? "There are no additional upcoming events listed right now. Check back soon!"
-              : "No past events found in our archives."}
-          </p>
-        </div>
-      ) : (
+      {displayEvents.length > 0 && (
         <RevealStagger className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" staggerChildren={0.08}>
           {displayEvents.map((event) => {
             const startDate = event.start_date ? new Date(event.start_date) : null
