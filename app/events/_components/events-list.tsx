@@ -18,14 +18,15 @@ interface EventsListProps {
 }
 
 export function EventsList({ events, renderedAt }: EventsListProps) {
-  const [chosenTab, setActiveTab] = useState<"upcoming" | "past" | null>(null)
+  const [chosenTab, setActiveTab] = useState<"upcoming" | "past">("upcoming")
   // The page is cached: hydrate with the time it was rendered, then switch to
   // the visitor's clock so upcoming/past is correct.
   const [now, setNow] = useState(() => new Date(renderedAt))
   useEffect(() => setNow(new Date()), [])
 
   const { upcoming: upcomingEvents, past: pastEvents } = splitEvents(events, now)
-  const activeTab = chosenTab ?? (upcomingEvents.length > 0 || pastEvents.length === 0 ? "upcoming" : "past")
+  const hasUpcoming = upcomingEvents.length > 0
+  const activeTab = hasUpcoming ? chosenTab : "past"
 
   // Spotlight Event: First featured upcoming event, or simply the soonest upcoming event
   const spotlightEvent = upcomingEvents.find((e) => e.featured) || upcomingEvents[0]
@@ -64,34 +65,39 @@ export function EventsList({ events, renderedAt }: EventsListProps) {
       pageKey="events"
       className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 py-16 lg:py-24 space-y-16"
     >
-      {/* Tab Switcher */}
+      {/* Tab Switcher, or only a heading when nothing is upcoming */}
       <Reveal>
         <div className="relative overflow-hidden rounded-3xl glass-panel-strong p-8 sm:p-12 border border-white/25 shadow-xl max-w-4xl mx-auto">
           <div className="flex flex-col items-center justify-center space-y-6">
             <div className="text-center">
-              <p className="label-cap text-[var(--accent-deep)]">Mark your calendar</p>
-              <h2 className="mt-3 h-section text-ink">Gatherings &amp; Seasons</h2>
+              <p className="label-cap text-[var(--accent-deep)]">{hasUpcoming || events.length === 0 ? "Mark your calendar" : "Looking back"}</p>
+              <h2 className="mt-3 h-section text-ink">{hasUpcoming || events.length === 0 ? <>Gatherings &amp; Seasons</> : "Past events"}</h2>
+              {!hasUpcoming && (
+                <p className="mx-auto mt-4 max-w-md text-balance text-ink-muted">No upcoming events right now. New dates will appear here.</p>
+              )}
             </div>
-            <div className="flex p-1 rounded-full bg-black/5 border border-black/5 backdrop-blur-md">
-              <button
-                onClick={() => setActiveTab("upcoming")}
-                className={`px-6 py-2.5 rounded-full text-sm font-semibold uppercase tracking-wider transition-all duration-300 ${activeTab === "upcoming"
-                  ? "bg-red-600 text-white shadow-md"
-                  : "text-ink-muted hover:text-ink hover:bg-black/5"
-                  }`}
-              >
-                Upcoming ({upcomingEvents.length})
-              </button>
-              <button
-                onClick={() => setActiveTab("past")}
-                className={`px-6 py-2.5 rounded-full text-sm font-semibold uppercase tracking-wider transition-all duration-300 ${activeTab === "past"
-                  ? "bg-red-600 text-white shadow-md"
-                  : "text-ink-muted hover:text-ink hover:bg-black/5"
-                  }`}
-              >
-                Past ({pastEvents.length})
-              </button>
-            </div>
+            {hasUpcoming && (
+              <div className="flex p-1 rounded-full bg-black/5 border border-black/5 backdrop-blur-md">
+                <button
+                  onClick={() => setActiveTab("upcoming")}
+                  className={`px-6 py-2.5 rounded-full text-sm font-semibold uppercase tracking-wider transition-all duration-300 ${activeTab === "upcoming"
+                    ? "bg-red-600 text-white shadow-md"
+                    : "text-ink-muted hover:text-ink hover:bg-black/5"
+                    }`}
+                >
+                  Upcoming ({upcomingEvents.length})
+                </button>
+                <button
+                  onClick={() => setActiveTab("past")}
+                  className={`px-6 py-2.5 rounded-full text-sm font-semibold uppercase tracking-wider transition-all duration-300 ${activeTab === "past"
+                    ? "bg-red-600 text-white shadow-md"
+                    : "text-ink-muted hover:text-ink hover:bg-black/5"
+                    }`}
+                >
+                  Past ({pastEvents.length})
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </Reveal>
@@ -157,7 +163,7 @@ export function EventsList({ events, renderedAt }: EventsListProps) {
       )}
 
       {/* Main Events List */}
-      {displayEvents.length === 0 ? (
+      {events.length === 0 ? null : displayEvents.length === 0 ? (
         <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/5 p-8 text-center bg-white/20 max-lg:bg-white/95 backdrop-blur-sm">
           <AlertCircle className="h-8 w-8 text-ink-muted/50 mb-3" />
           <h3 className="font-display text-xl font-semibold text-ink">No events found</h3>
