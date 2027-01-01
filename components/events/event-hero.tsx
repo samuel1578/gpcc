@@ -121,7 +121,7 @@ function HeroText({ event, accentText, hasPhoto, hasFlyer, button }: HeroTextPro
             <h1
                 style={{ "--title-scale": getTitleScale(event.title) } as CSSProperties}
                 className={cn(
-                    "font-display text-balance break-words text-[max(26px,calc(clamp(34px,9cqw,54px)*var(--title-scale)))] font-bold leading-[1.05] tracking-tight wide:order-none",
+                    "font-display text-balance break-words lining-nums text-[max(26px,calc(clamp(34px,9cqw,54px)*var(--title-scale)))] font-bold leading-[1.05] tracking-tight wide:order-none",
                     hasPhoto && "order-1",
                     hasFlyer
                         ? "wide:text-[max(22px,calc(min(3.9cqw,8.5svh,72px)*var(--title-scale)))]"

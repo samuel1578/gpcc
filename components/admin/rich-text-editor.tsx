@@ -29,7 +29,18 @@ export default function RichTextEditor({ initialBlocks, onChange, disabled, labe
         extensions: richTextExtensions,
         content: { type: "doc", content: initialBlocks.length > 0 ? initialBlocks : [{ type: "paragraph" }] },
         immediatelyRender: false,
-        editorProps: richTextEditorProps,
+        // Set here only: Tiptap applies these again on every render, replacing anything set elsewhere.
+        editorProps: {
+            ...richTextEditorProps,
+            attributes: {
+                role: "textbox",
+                "aria-multiline": "true",
+                "aria-label": label,
+                ...(describedBy && { "aria-describedby": describedBy }),
+                ...(isInvalid && { "aria-invalid": "true" }),
+                class: "rich-text min-h-[200px] p-4 text-base outline-none",
+            },
+        },
         onCreate: ({ editor }) => {
             openedDocument.current = editor.state.doc
         },
@@ -42,22 +53,6 @@ export default function RichTextEditor({ initialBlocks, onChange, disabled, labe
     useEffect(() => {
         editor?.setEditable(!disabled, false)
     }, [editor, disabled])
-
-    useEffect(() => {
-        editor?.setOptions({
-            editorProps: {
-                ...richTextEditorProps,
-                attributes: {
-                    role: "textbox",
-                    "aria-multiline": "true",
-                    "aria-label": label,
-                    ...(describedBy && { "aria-describedby": describedBy }),
-                    ...(isInvalid && { "aria-invalid": "true" }),
-                    class: "rich-text min-h-[220px] px-4 py-3 text-base outline-none",
-                },
-            },
-        })
-    }, [editor, label, describedBy, isInvalid])
 
     if (!editor) return <div className="min-h-[280px] rounded-md border border-input bg-white" />
 

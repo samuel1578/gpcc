@@ -50,7 +50,7 @@ export function EventsHero({ events, flyers, renderedAt, listId }: EventsHeroPro
                                 </span>
                                 <span
                                     className={cn(
-                                        "mt-1 block break-words font-display font-semibold leading-tight",
+                                        "mt-1 block break-words font-display font-semibold lining-nums leading-tight",
                                         event.title.length > 80 ? "text-[17px]" : "text-[clamp(20px,1.7vw,26px)]",
                                     )}
                                 >
